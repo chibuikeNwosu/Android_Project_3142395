@@ -20,17 +20,27 @@ import androidx.compose.runtime.remember
 import com.griffith.smoothdrive.ui.components.WeeklySummaryCard
 import com.griffith.smoothdrive.data.sampleTrips
 import com.griffith.smoothdrive.data.weeklyStatsOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.griffith.smoothdrive.data.weeklyStatsFromTrips
+import com.griffith.smoothdrive.viewmodel.TripsViewModel
 
 private const val TIPS_URL = "https://www.seai.ie/about/tools/energyacademy"
 
 /*
 This file shows the weekly summary with two buttons that use implicit intents, one shares the report as a text, and the other button opens an eco-driving tips page
 */
+
+
 @Composable
 fun WeeklyReportScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
 
-    val stats = remember { weeklyStatsOf(sampleTrips) }
+    val tripsViewModel: TripsViewModel = viewModel()
+    val trips by tripsViewModel.trips.collectAsState()
+
+    val stats =  weeklyStatsFromTrips(trips)
     val reportText = "SmoothDrive weekly report\n" +
             "Trips: ${stats.trips}\n" +
             "Distance: ${"%.1f".format(stats.distanceKm)} km\n" +

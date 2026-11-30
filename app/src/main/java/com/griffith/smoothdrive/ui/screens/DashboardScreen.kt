@@ -1,5 +1,9 @@
 package com.griffith.smoothdrive.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,14 +13,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.remember
 import com.griffith.smoothdrive.ui.components.WeeklySummaryCard
-import com.griffith.smoothdrive.data.sampleTrips
-import com.griffith.smoothdrive.data.weeklyStatsOf
-
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.griffith.smoothdrive.data.weeklyStatsFromTrips
+import com.griffith.smoothdrive.viewmodel.TripsViewModel
 
 
 
@@ -27,18 +36,29 @@ fun DashboardScreen(
     onOpenReport: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tripsViewModel: TripsViewModel = viewModel()
+    val trips by tripsViewModel.trips.collectAsState()
+
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
-
     ) {
-        Text("Dashboards", style = MaterialTheme.typography.headlineMedium)
+        Text("Home", style = MaterialTheme.typography.headlineMedium)
 
-        val stats = remember { weeklyStatsOf(sampleTrips) }
-        WeeklySummaryCard(stats)
+        Text("A little smoother, every day.", style = MaterialTheme.typography.bodyLarge)
+
+        AnimatedVisibility(
+            visible = shown,
+            enter = fadeIn(tween(700)) + slideInVertically(tween(700)) { it / 4 }
+        ) {
+            WeeklySummaryCard(weeklyStatsFromTrips(trips))
+        }
 
         Button(onClick = onStartTrip) { Text("Start Trip") }
-        OutlinedButton(onClick = onOpenReport) { Text("Weekly Reports") }
+        OutlinedButton(onClick = onOpenReport) { Text("Weekly Report") }
     }
 }

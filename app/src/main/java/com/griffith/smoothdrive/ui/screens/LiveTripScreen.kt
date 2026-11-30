@@ -5,52 +5,109 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.widget.Toast
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.griffith.smoothdrive.data.SettingsStore
+import com.griffith.smoothdrive.data.Trip
+import com.griffith.smoothdrive.data.Vehicle
 import com.griffith.smoothdrive.sensors.HarshEventDetector
+import com.griffith.smoothdrive.viewmodel.TripsViewModel
+import com.griffith.smoothdrive.viewmodel.VehiclesViewModel
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.sqrt
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
 
-/**
- * Records a trip: while recording, listens to the linear acceleration sensor and
- * counts harsh events. The listener is registered when recording starts and
- * unregistered when it stops or the screen is left, to save battery (lecture 11).
+/* Turns a number of seconds into mm:ss, e.g. 125 -> "02:05". */
+private fun formatDuration(totalSeconds: Int): String =
+    "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+
+/*
+ * Records a trip: a timer runs, the linear acceleration sensor counts harsh
+ * events, and on Stop the trip is saved to the Room database.
+ * The sensor listener is registered only while recording (lecture 11).
  */
 @Composable
 fun LiveTripScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val threshold = remember { SettingsStore(context).load().sensitivity }
 
+    val tripsViewModel: TripsViewModel = viewModel()
+    val vehiclesViewModel: VehiclesViewModel = viewModel()
+    val vehicles by vehiclesViewModel.vehicles.collectAsState()
+
     var isRecording by remember { mutableStateOf(false) }
     var eventCount by remember { mutableIntStateOf(0) }
     var currentStrength by remember { mutableFloatStateOf(0f) }
+    var elapsedSeconds by remember { mutableIntStateOf(0) }
+    var startedAt by remember { mutableLongStateOf(0L) }
+
+    var selectedVehicle by remember { mutableStateOf<Vehicle?>(null) }
+    var vehicleMenuOpen by remember { mutableStateOf(false) }
+
+    var showSaveDialog by remember { mutableStateOf(false) }
+    var distanceText by remember { mutableStateOf("") }
 
     val sensorManager = remember {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     }
-    // Linear acceleration is a virtual sensor that leaves gravity out (lecture 7).
     val sensor = remember {
         sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
     }
 
-    // Runs again each time isRecording changes. onDispose cleans up the listener.
+    // Timer: a coroutine tied to this screen (lecture 10). It restarts when
+    // isRecording changes and stops by itself when recording ends.
+    LaunchedEffect(isRecording) {
+        while (isRecording) {
+            elapsedSeconds = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
+            delay(500)
+        }
+    }
+
     DisposableEffect(isRecording) {
         if (!isRecording || sensor == null) {
             onDispose { }
@@ -62,7 +119,6 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
                     val y = event.values[1]
                     val z = event.values[2]
                     currentStrength = sqrt(x * x + y * y + z * z)
-                    // SensorEvent timestamps are in nanoseconds, so convert to milliseconds.
                     if (detector.isHarshEvent(x, y, z, event.timestamp / 1_000_000L)) {
                         eventCount++
                     }
@@ -76,6 +132,14 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
             onDispose { sensorManager.unregisterListener(listener) }
         }
     }
+    val pulse = rememberInfiniteTransition(label = "pulse")
+    val pulseAlpha by pulse.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
+        label = "pulseAlpha"
+    )
+
 
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp),
@@ -88,11 +152,51 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
             Text("This device has no linear acceleration sensor.")
         } else {
             Text(
-                "$eventCount",
+                formatDuration(elapsedSeconds),
                 style = MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.primary
             )
-            Text("harsh events")
+            if (isRecording) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        Modifier
+                            .size(12.dp)
+                            .alpha(pulseAlpha)
+                            .background(MaterialTheme.colorScheme.error, CircleShape)
+                    )
+                    Text("Recording. Nothing to do, just drive safely.")
+                }
+            } else {
+                Text("Ready when you are")
+            }
+
+            // Vehicle picker. Locked while recording so the trip keeps one vehicle.
+            OutlinedButton(
+                onClick = { vehicleMenuOpen = true },
+                enabled = !isRecording
+            ) {
+                Text(selectedVehicle?.name ?: "Choose vehicle (optional)")
+            }
+            DropdownMenu(
+                expanded = vehicleMenuOpen,
+                onDismissRequest = { vehicleMenuOpen = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("No vehicle") },
+                    onClick = { selectedVehicle = null; vehicleMenuOpen = false }
+                )
+                vehicles.forEach { vehicle ->
+                    DropdownMenuItem(
+                        text = { Text(vehicle.name) },
+                        onClick = { selectedVehicle = vehicle; vehicleMenuOpen = false }
+                    )
+                }
+            }
+
+            Text("$eventCount harsh events", style = MaterialTheme.typography.titleLarge)
             Text("Current strength: ${"%.1f".format(currentStrength)} m/s²")
             Text("Threshold: ${"%.1f".format(threshold)} m/s²")
 
@@ -100,11 +204,65 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
                 if (!isRecording) {
                     eventCount = 0
                     currentStrength = 0f
+                    elapsedSeconds = 0
+                    startedAt = System.currentTimeMillis()
+                    isRecording = true
+                } else {
+                    isRecording = false
+                    distanceText = ""
+                    showSaveDialog = true
                 }
-                isRecording = !isRecording
             }) {
                 Text(if (isRecording) "Stop" else "Start")
             }
         }
+    }
+
+    // Shown after Stop. Distance is typed by the user until GPS is added.
+    if (showSaveDialog) {
+        val distance = distanceText.replace(',', '.').toDoubleOrNull()
+        val distanceValid = distance != null && distance >= 0.0
+
+        AlertDialog(
+            onDismissRequest = { showSaveDialog = false },
+            title = { Text("Save this trip?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("${formatDuration(elapsedSeconds)} and $eventCount harsh events")
+                    OutlinedTextField(
+                        value = distanceText,
+                        onValueChange = { distanceText = it },
+                        label = { Text("Distance (km)") },
+                        singleLine = true,
+                        isError = distanceText.isNotEmpty() && !distanceValid,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = distanceValid,
+                    onClick = {
+                        val title = "Trip, " + SimpleDateFormat("d MMM, HH:mm", Locale.getDefault())
+                            .format(Date(startedAt))
+                        tripsViewModel.addTrip(
+                            Trip(
+                                vehicleId = selectedVehicle?.id ?: 0,
+                                title = title,
+                                startedAt = startedAt,
+                                durationSeconds = elapsedSeconds,
+                                distanceKm = distance ?: 0.0,
+                                harshEvents = eventCount
+                            )
+                        )
+                        showSaveDialog = false
+                        Toast.makeText(context, "Trip saved", Toast.LENGTH_SHORT).show()
+                    }
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveDialog = false }) { Text("Discard") }
+            }
+        )
     }
 }

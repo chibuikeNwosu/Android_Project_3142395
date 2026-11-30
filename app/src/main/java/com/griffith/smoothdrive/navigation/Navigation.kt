@@ -29,8 +29,12 @@ import com.griffith.smoothdrive.ui.screens.SettingsScreen
 import com.griffith.smoothdrive.ui.screens.VehiclesScreen
 import com.griffith.smoothdrive.ui.screens.WeeklyReportScreen
 import com.griffith.smoothdrive.ui.screens.DashboardScreen
-import com.griffith.smoothdrive.ui.components.PlaceholderScreen
 import com.griffith.smoothdrive.ui.screens.LiveTripScreen
+import com.griffith.smoothdrive.ui.screens.formatTripDate
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 
 
 /*
@@ -91,17 +95,14 @@ This is the root of the UI. It builds the bottom navigation bar and the navigati
             NavHost(
                 navController = navController,
                 startDestination = Routes.DASHBOARD,
-                modifier = Modifier.padding(innerPadding)
+                modifier = Modifier.padding(innerPadding),
+                enterTransition = { fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 20 } },
+                exitTransition = { fadeOut(tween(200)) }
             ) {
                 composable(Routes.DASHBOARD) {
                     DashboardScreen(
                         onStartTrip = { navController.navigate(Routes.LIVE_TRIP) },
                         onOpenReport = { navController.navigate(Routes.REPORT) }
-                    )
-                }
-                composable(Routes.LIVE_TRIP) {
-                    PlaceholderScreen(
-                        "Live Trip"
                     )
                 }
                 composable(Routes.HISTORY) {
@@ -116,7 +117,7 @@ This is the root of the UI. It builds the bottom navigation bar and the navigati
                             )
                             putExtra(
                                 TripDetailActivity.EXTRA_DATE,
-                                trip.date
+                                formatTripDate(trip.startedAt)
                             )
                             putExtra(
                                 TripDetailActivity.EXTRA_DISTANCE,
