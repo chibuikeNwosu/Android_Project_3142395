@@ -28,7 +28,15 @@ import com.griffith.smoothdrive.data.weeklyStatsFromTrips
 import com.griffith.smoothdrive.viewmodel.TripsViewModel
 
 
-
+/*
+ * The Home screen, and the first thing the user sees. It shows this week's summary
+ * card, with harsh events per 100 km, trips and distance, worked out from the trips
+ * saved in the database. Because the trips come from TripsViewModel as state, the
+ * card updates by itself when a trip is added or deleted. The card fades and slides
+ * in when the screen opens, which makes the app feel more polished. The two buttons
+ * do not navigate on their own: they call onStartTrip and onOpenReport, which the
+ * navigation graph passes in, so this screen never needs to know where they lead.
+ */
 
 @Composable
 fun DashboardScreen(
@@ -36,6 +44,7 @@ fun DashboardScreen(
     onOpenReport: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Starts false and flips to true once, which triggers the card's entrance animation.
     val tripsViewModel: TripsViewModel = viewModel()
     val trips by tripsViewModel.trips.collectAsState()
 
@@ -55,6 +64,7 @@ fun DashboardScreen(
             visible = shown,
             enter = fadeIn(tween(700)) + slideInVertically(tween(700)) { it / 4 }
         ) {
+            // Recalculated from the saved trips each time they change.
             WeeklySummaryCard(weeklyStatsFromTrips(trips))
         }
 

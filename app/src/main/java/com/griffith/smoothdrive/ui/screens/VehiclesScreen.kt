@@ -20,9 +20,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.griffith.smoothdrive.data.Vehicle
 import com.griffith.smoothdrive.viewmodel.VehiclesViewModel
 
-/**
- * Lists the vehicles stored in the database. The list updates by itself whenever
- * the table changes.
+/*
+ * The Vehicles screen. It lists every vehicle stored in the database, showing its
+ * name, fuel type and baseline fuel use per 100 km. The list comes from
+ * VehiclesViewModel as state, so it updates by itself whenever a vehicle is added,
+ * changed or deleted. The ViewModel is a parameter with a default value, which
+ * keeps the screen easy to test with a different one later. For now, vehicles are
+ * added with a temporary test button, and a proper form is planned for Milestone 3.
  */
 @Composable
 fun VehiclesScreen(
@@ -37,7 +41,8 @@ fun VehiclesScreen(
     ) {
         Text("Vehicles", style = MaterialTheme.typography.headlineMedium)
 
-        // TEMPORARY: proves the database works. Replaced by a proper form next step.
+        // TEMPORARY: adds a fixed test vehicle to prove the database saves data and the
+        // list updates. It will be replaced by an add and edit form in Milestone 3.
         Button(onClick = {
             viewModel.addVehicle(
                 Vehicle(

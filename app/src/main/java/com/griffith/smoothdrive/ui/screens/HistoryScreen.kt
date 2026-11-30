@@ -35,22 +35,28 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/* Formats a stored time (milliseconds) as text, e.g. "29 Nov 2026, 22:40". */
+
 fun formatTripDate(millis: Long): String =
     SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(millis))
 
 /*
- * Lists every saved trip, newest first. The list comes from the database through
- * TripsViewModel, so it updates by itself when a trip is added or deleted.
+ * The Trip History screen. It lists every saved trip, newest first, and the list
+ * comes from the database through TripsViewModel, so it updates by itself when a
+ * trip is added or deleted. Each trip is a card showing its title, date, distance,
+ * harsh events and events per 100 km. Tapping a card calls onTripClick, which the
+ * navigation graph uses to open the trip's detail screen. A bin icon on each card
+ * lets the user delete a trip, and when there are no trips the screen shows a short
+ * message instead of an empty page.
  */
 @Composable
 fun HistoryScreen(onTripClick: (Trip) -> Unit, modifier: Modifier = Modifier) {
     val viewModel: TripsViewModel = viewModel()
     val trips by viewModel.trips.collectAsState()
 
-    // Which trip the user asked to delete. null means no dialog is showing.
+
     var tripToDelete by remember { mutableStateOf<Trip?>(null) }
 
+    // With no saved trips, show a friendly message that says what to do next.
     if (trips.isEmpty()) {
         Box(
             modifier = modifier.fillMaxSize().padding(24.dp),
@@ -96,7 +102,8 @@ fun HistoryScreen(onTripClick: (Trip) -> Unit, modifier: Modifier = Modifier) {
         }
     }
 
-    // Confirmation, so a stray tap cannot delete a trip.
+    // Deleting is permanent, so the bin icon only sets tripToDelete. The trip is
+    // removed only if the user confirms in this dialog, so a stray tap cannot delete one.
     tripToDelete?.let { trip ->
         AlertDialog(
             onDismissRequest = { tripToDelete = null },

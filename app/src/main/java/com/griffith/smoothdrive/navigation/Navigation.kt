@@ -36,10 +36,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 
-
 /*
-One place for every screen in the app, so a route is never mistyped in two places.
-*/
+ * One place for every screen's route name. A route is the text Navigation Compose
+ * uses to find a screen, such as "history". Keeping them here means a name is typed
+ * once and used everywhere, so a typo in one place cannot break navigation. Live
+ * Trip and Report have routes but no tab, because they are reached from buttons
+ * on the Dashboard.
+ */
+
 
     object Routes {
         const val DASHBOARD = "dashboard"
@@ -53,9 +57,12 @@ One place for every screen in the app, so a route is never mistyped in two place
     data class BottomItem(val route: String, val label: String, val icon: ImageVector)
 
 /*
-This is the root of the UI. It builds the bottom navigation bar and the navigation graph
- that swaps in the screen matching the current route.
-*/
+ * The root of the app's UI. It builds the bottom navigation bar and the navigation
+ * graph that swaps in the screen matching the current route. The bar highlights the
+ * current tab by comparing each tab's route with the one on screen. When a tab is
+ * tapped, the app goes back to the start screen first and saves each tab's state,
+ * so switching tabs does not pile up screens or lose what the user was doing.
+ */
     @Composable
     fun SmoothDriveApp() {
         val navController = rememberNavController()
@@ -91,6 +98,11 @@ This is the root of the UI. It builds the bottom navigation bar and the navigati
                     }
                 }
             }
+
+            // The NavHost shows whichever screen matches the current route. Each screen fades in
+// and slides up slightly, and the old one fades out, so changing screens feels smooth
+// instead of snapping. The innerPadding keeps content clear of the bottom bar.
+// Each screen below is registered with its route using composable().
         ) { innerPadding ->
             NavHost(
                 navController = navController,
@@ -105,6 +117,10 @@ This is the root of the UI. It builds the bottom navigation bar and the navigati
                         onOpenReport = { navController.navigate(Routes.REPORT) }
                     )
                 }
+                // Tapping a trip opens TripDetailActivity with an explicit intent, because we name
+// the exact screen to start. The trip's title, date, distance and harsh events go
+// along as extras, which is how the detail screen knows which trip to show. The date
+// is formatted first, because the database stores it as a number.
                 composable(Routes.HISTORY) {
                     HistoryScreen(onTripClick = { trip ->
                         val intent = Intent(

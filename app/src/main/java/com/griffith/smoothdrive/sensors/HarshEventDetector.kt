@@ -3,7 +3,7 @@ package com.griffith.smoothdrive.sensors
 import kotlin.math.sqrt
 
 /*
- * Decides whether a reading from the linear acceleration sensor counts as a harsh
+ * This file decides whether a reading from the linear acceleration sensor counts as a harsh
  * driving event. It is plain Kotlin with no Android code, so it can be unit tested.
  */
 class HarshEventDetector(

@@ -4,7 +4,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/* Converts a database Trip into the TripSummary shape that weeklyStatsOf already understands. */
+/*
+ * Converts a Trip from the database into a TripSummary, the shape that the
+ * weekly stats code already understands. I did this so I could reuse the Milestone 1
+ * calculation instead of writing it a second time. The main difference is the date:
+ * a Trip stores its start time as a number, so this turns it into readable text
+ * such as "29 Nov 2026, 22:40". The other fields are copied across unchanged.
+ */
 fun Trip.toSummary(): TripSummary = TripSummary(
     id = id,
     title = title,
@@ -13,10 +19,6 @@ fun Trip.toSummary(): TripSummary = TripSummary(
     harshEvents = harshEvents
 )
 
-/*
- * Weekly stats from real trips. Only trips from the last 7 days count,
- * so the Dashboard really shows "this week".
- */
 fun weeklyStatsFromTrips(
     trips: List<Trip>,
     nowMillis: Long = System.currentTimeMillis()

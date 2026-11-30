@@ -10,19 +10,27 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/**
- * Holds the vehicle list and handles add, edit and delete events from the screen.
- * It survives screen rotation, unlike state kept with remember (lecture 5).
+/*
+ * This class sits between the screens and the vehicles table. The Vehicles screen and the Live
+ * Trip vehicle picker both read the list from here and call its functions to add,
+ * update or delete a vehicle, so neither touches the database directly. It is a
+ * ViewModel, so it survives screen rotation and keeps the data ready instead of
+ * loading it again. TripsViewModel follows the same pattern for trips.
  */
 class VehiclesViewModel(application: Application) : AndroidViewModel(application) {
 
     private val dao = AppDatabase.get(application).vehicleDao()
 
-    // Turns the database Flow into state the screen can observe.
+    // Turns the database Flow into a StateFlow that screens can collect. It starts
+    // empty and fills in as soon as the database answers, in alphabetical order. The
+    // 5 second delay keeps it running through a screen rotation, so it does not query
+    // again.
     val vehicles: StateFlow<List<Vehicle>> = dao.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Database work runs in a coroutine, off the main thread (lecture 10).
+    // Each function below runs in viewModelScope, a background scope that is cancelled
+    // when the ViewModel is cleared. The database call never blocks the screen
+    // (lecture 10), and the list updates by itself once the change is saved.
     fun addVehicle(vehicle: Vehicle) {
         viewModelScope.launch { dao.insert(vehicle) }
     }

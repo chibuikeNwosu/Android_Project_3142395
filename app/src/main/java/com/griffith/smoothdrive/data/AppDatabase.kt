@@ -10,8 +10,13 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 
 /*
- Version 1 -> 2: adds the trips table. A migration runs once on a phone that
- already has the old database, so existing vehicles are kept.
+ This is the app's database. It stores two tables: vehicles and trips, each
+ matching a data class (Vehicle and Trip). I moved it from version 1 to version 2
+ when I added the trips table, and MIGRATION_1_2 creates that table the first time
+ the new version opens on a phone, so vehicles saved earlier are not lost.
+ AppDatabase uses a singleton, so the whole app shares one database instead of
+ opening a new one on every screen. It also uses the bundled SQLite driver, which
+ means it behaves the same on every phone.
 */
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override suspend fun migrate(connection: SQLiteConnection) {

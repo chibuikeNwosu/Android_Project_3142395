@@ -53,8 +53,6 @@ import kotlin.math.sqrt
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -62,14 +60,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
 
-/* Turns a number of seconds into mm:ss, e.g. 125 -> "02:05". */
+/* This turns a number of seconds into mm:ss, e.g. 125 -> "02:05". */
 private fun formatDuration(totalSeconds: Int): String =
     "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 
 /*
- * Records a trip: a timer runs, the linear acceleration sensor counts harsh
- * events, and on Stop the trip is saved to the Room database.
- * The sensor listener is registered only while recording (lecture 11).
+ * The Live Trip screen, where a trip is recorded. Pressing Start begins a timer and
+ * turns on the accelerometer, which counts a harsh event each time the movement
+ * passes the threshold from Settings. The user can pick a vehicle before starting,
+ * and it is locked while the trip is recording. Pressing Stop opens a dialog that
+ * asks for the distance and saves the trip to the database. The screen also shows a
+ * pulsing red dot while recording, so the user can see at a glance that a trip is
+ * being tracked.
  */
 @Composable
 fun LiveTripScreen(modifier: Modifier = Modifier) {
@@ -108,6 +110,10 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    // The sensor listener. It is registered only while a trip is recording and removed
+    // as soon as recording stops or the screen closes (lecture 11), so the sensor never
+    // keeps running in the background and drains the battery. SENSOR_DELAY_UI is a
+    // moderate update rate that is fast enough for harsh events without wasting power.
     DisposableEffect(isRecording) {
         if (!isRecording || sensor == null) {
             onDispose { }
@@ -132,6 +138,9 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
             onDispose { sensorManager.unregisterListener(listener) }
         }
     }
+
+    // Drives the pulsing recording dot. The value fades between 25% and 100% and
+    // repeats forever, going back and forth. It is only drawn while recording.
     val pulse = rememberInfiniteTransition(label = "pulse")
     val pulseAlpha by pulse.animateFloat(
         initialValue = 0.25f,

@@ -28,9 +28,6 @@ import com.griffith.smoothdrive.viewmodel.TripsViewModel
 
 private const val TIPS_URL = "https://www.seai.ie/about/tools/energyacademy"
 
-/*
-This file shows the weekly summary with two buttons that use implicit intents, one shares the report as a text, and the other button opens an eco-driving tips page
-*/
 
 
 @Composable
