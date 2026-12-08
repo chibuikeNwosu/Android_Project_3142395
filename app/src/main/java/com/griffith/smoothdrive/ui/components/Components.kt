@@ -15,7 +15,7 @@ import com.griffith.smoothdrive.data.WeeklyStats
 
 
 /*
-This file represents a reusable card showing the week's events per 100 km, trips and distance
+This file represents a reusable card showing the week's events per 100 km to ensure proper calculations, trips and distance
 it is used on the dashboard and the weekly report so the numbers can never disagree
 */
 @Composable

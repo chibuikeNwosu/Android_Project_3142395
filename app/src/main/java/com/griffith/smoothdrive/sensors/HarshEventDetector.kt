@@ -4,7 +4,7 @@ import kotlin.math.sqrt
 
 /*
  * This file decides whether a reading from the linear acceleration sensor counts as a harsh
- * driving event. It is plain Kotlin with no Android code, so it can be unit tested.
+ * driving event. It is plain Kotlin with no Android code, so it can be unit tested properly.
  */
 class HarshEventDetector(
     private val thresholdMs2: Float,
