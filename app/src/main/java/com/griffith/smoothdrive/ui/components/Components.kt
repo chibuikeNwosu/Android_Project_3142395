@@ -15,7 +15,7 @@ import com.griffith.smoothdrive.data.WeeklyStats
 
 
 /*
-This file represents a reusable card showing the week's events per 100 km to ensure proper calculations, trips and distance
+This file represents a reusable card showing/displaying the week's events per 100 km to ensure proper calculations, trips and distance
 it is used on the dashboard and the weekly report so the numbers can never disagree
 */
 @Composable
@@ -31,7 +31,7 @@ fun WeeklySummaryCard(stats: WeeklyStats, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text("This week", style = MaterialTheme.typography.titleMedium)
+            Text("For This week", style = MaterialTheme.typography.titleMedium)
             Text(
                 "${"%.1f".format(stats.eventsPer100Km)} harsh events per 100 km",
                 style = MaterialTheme.typography.headlineSmall

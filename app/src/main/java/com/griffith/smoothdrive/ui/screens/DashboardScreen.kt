@@ -56,7 +56,7 @@ fun DashboardScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Home", style = MaterialTheme.typography.headlineMedium)
+        Text("_Home_", style = MaterialTheme.typography.headlineMedium)
 
         Text("A little smoother, every day.", style = MaterialTheme.typography.bodyLarge)
 
