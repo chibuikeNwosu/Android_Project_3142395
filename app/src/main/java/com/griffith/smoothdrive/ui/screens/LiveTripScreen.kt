@@ -56,9 +56,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
+import com.griffith.smoothdrive.ui.components.ScreenHeader
 
 /* This turns a number of seconds into mm:ss, e.g. 125 -> "02:05". */
 private fun formatDuration(totalSeconds: Int): String =
@@ -151,11 +153,10 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
 
 
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Live Trip", style = MaterialTheme.typography.headlineMedium)
+        ScreenHeader("Live Trip", "Record a trip and count harsh events.")
 
         if (sensor == null) {
             Text("This device has no linear acceleration sensor.")
@@ -183,25 +184,29 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
             }
 
             // Vehicle picker. Locked while recording so the trip keeps one vehicle.
-            OutlinedButton(
-                onClick = { vehicleMenuOpen = true },
-                enabled = !isRecording
-            ) {
-                Text(selectedVehicle?.name ?: "Choose vehicle (optional)")
-            }
-            DropdownMenu(
-                expanded = vehicleMenuOpen,
-                onDismissRequest = { vehicleMenuOpen = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("No vehicle") },
-                    onClick = { selectedVehicle = null; vehicleMenuOpen = false }
-                )
-                vehicles.forEach { vehicle ->
+            // The Box makes the menu open right under the button.
+            Box {
+                OutlinedButton(
+                    onClick = { vehicleMenuOpen = true },
+                    enabled = !isRecording,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(selectedVehicle?.name ?: "Choose vehicle (optional)")
+                }
+                DropdownMenu(
+                    expanded = vehicleMenuOpen,
+                    onDismissRequest = { vehicleMenuOpen = false }
+                ) {
                     DropdownMenuItem(
-                        text = { Text(vehicle.name) },
-                        onClick = { selectedVehicle = vehicle; vehicleMenuOpen = false }
+                        text = { Text("No vehicle") },
+                        onClick = { selectedVehicle = null; vehicleMenuOpen = false }
                     )
+                    vehicles.forEach { vehicle ->
+                        DropdownMenuItem(
+                            text = { Text(vehicle.name) },
+                            onClick = { selectedVehicle = vehicle; vehicleMenuOpen = false }
+                        )
+                    }
                 }
             }
 
@@ -209,19 +214,22 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
             Text("Current strength: ${"%.1f".format(currentStrength)} m/s²")
             Text("Threshold: ${"%.1f".format(threshold)} m/s²")
 
-            Button(onClick = {
-                if (!isRecording) {
-                    eventCount = 0
-                    currentStrength = 0f
-                    elapsedSeconds = 0
-                    startedAt = System.currentTimeMillis()
-                    isRecording = true
-                } else {
-                    isRecording = false
-                    distanceText = ""
-                    showSaveDialog = true
-                }
-            }) {
+            Button(
+                onClick = {
+                    if (!isRecording) {
+                        eventCount = 0
+                        currentStrength = 0f
+                        elapsedSeconds = 0
+                        startedAt = System.currentTimeMillis()
+                        isRecording = true
+                    } else {
+                        isRecording = false
+                        distanceText = ""
+                        showSaveDialog = true
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text(if (isRecording) "Stop" else "Start")
             }
         }

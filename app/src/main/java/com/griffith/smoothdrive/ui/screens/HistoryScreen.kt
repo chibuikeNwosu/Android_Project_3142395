@@ -34,6 +34,7 @@ import com.griffith.smoothdrive.viewmodel.TripsViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.griffith.smoothdrive.ui.components.ScreenHeader
 
 
 fun formatTripDate(millis: Long): String =
@@ -56,45 +57,43 @@ fun HistoryScreen(onTripClick: (Trip) -> Unit, modifier: Modifier = Modifier) {
 
     var tripToDelete by remember { mutableStateOf<Trip?>(null) }
 
-    // With no saved trips, show a friendly message that says what to do next.
-    if (trips.isEmpty()) {
-        Box(
-            modifier = modifier.fillMaxSize().padding(24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("No trips yet. Record one from Live Trip.")
-        }
-    } else {
-        // LazyColumn only draws the rows on screen (lecture 11).
-        LazyColumn(
-            modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(trips, key = { it.id }) { trip ->
-                // Events per 100 km, zero when there is no distance (avoids dividing by 0).
-                val per100 =
-                    if (trip.distanceKm > 0) trip.harshEvents / trip.distanceKm * 100 else 0.0
+    Column(
+        modifier = modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        ScreenHeader("Trip History", "Every journey, in one place.")
 
-                Card(
-                    onClick = { onTripClick(trip) },
-                    modifier = Modifier.fillMaxWidth().animateItem()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+        // With no saved trips, show a friendly message that says what to do next.
+        if (trips.isEmpty()) {
+            Text("No trips yet. Record one from Live Trip.")
+        } else {
+            // LazyColumn only draws the rows on screen (lecture 11).
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(trips, key = { it.id }) { trip ->
+                    // Events per 100 km, zero when there is no distance (avoids dividing by 0).
+                    val per100 =
+                        if (trip.distanceKm > 0) trip.harshEvents / trip.distanceKm * 100 else 0.0
+
+                    Card(
+                        onClick = { onTripClick(trip) },
+                        modifier = Modifier.fillMaxWidth().animateItem()
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(trip.title, style = MaterialTheme.typography.titleMedium)
-                            Text(formatTripDate(trip.startedAt))
-                            Text("${"%.1f".format(trip.distanceKm)} km, ${trip.harshEvents} harsh events")
-                            Text(
-                                "${"%.1f".format(per100)} events / 100 km",
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        IconButton(onClick = { tripToDelete = trip }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete trip")
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(trip.title, style = MaterialTheme.typography.titleMedium)
+                                Text(formatTripDate(trip.startedAt))
+                                Text("${"%.1f".format(trip.distanceKm)} km, ${trip.harshEvents} harsh events")
+                                Text(
+                                    "${"%.1f".format(per100)} events / 100 km",
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            IconButton(onClick = { tripToDelete = trip }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Delete trip")
+                            }
                         }
                     }
                 }

@@ -7,14 +7,13 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.griffith.smoothdrive.ui.components.WeeklySummaryCard
@@ -26,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.griffith.smoothdrive.data.weeklyStatsFromTrips
 import com.griffith.smoothdrive.viewmodel.TripsViewModel
+import com.griffith.smoothdrive.ui.components.ScreenHeader
 
 
 /*
@@ -53,22 +53,22 @@ fun DashboardScreen(
 
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("_Home_", style = MaterialTheme.typography.headlineMedium)
-
-        Text("A little smoother, every day.", style = MaterialTheme.typography.bodyLarge)
+        // Same title style as every other screen. The tagline comes from the Figma mockup.
+        ScreenHeader("SmoothDrive", "A little smoother, every day.")
 
         AnimatedVisibility(
             visible = shown,
+            modifier = Modifier.fillMaxWidth(),
             enter = fadeIn(tween(700)) + slideInVertically(tween(700)) { it / 4 }
         ) {
-            // Recalculated from the saved trips each time they change.
             WeeklySummaryCard(weeklyStatsFromTrips(trips))
         }
 
-        Button(onClick = onStartTrip) { Text("Start Trip") }
-        OutlinedButton(onClick = onOpenReport) { Text("Weekly Report") }
+        Button(onClick = onStartTrip, modifier = Modifier.fillMaxWidth()) { Text("Start Trip") }
+        OutlinedButton(onClick = onOpenReport, modifier = Modifier.fillMaxWidth()) {
+            Text("Weekly Report")
+        }
     }
 }
