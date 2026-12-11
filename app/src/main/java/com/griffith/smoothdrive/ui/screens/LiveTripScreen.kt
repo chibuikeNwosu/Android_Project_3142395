@@ -1,17 +1,33 @@
 package com.griffith.smoothdrive.ui.screens
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -27,6 +43,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -35,14 +52,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.griffith.smoothdrive.data.SettingsStore
 import com.griffith.smoothdrive.data.Trip
 import com.griffith.smoothdrive.data.Vehicle
 import com.griffith.smoothdrive.sensors.HarshEventDetector
+import com.griffith.smoothdrive.ui.components.ScreenHeader
 import com.griffith.smoothdrive.viewmodel.TripsViewModel
 import com.griffith.smoothdrive.viewmodel.VehiclesViewModel
 import kotlinx.coroutines.delay
@@ -50,17 +70,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.sqrt
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.alpha
-import com.griffith.smoothdrive.ui.components.ScreenHeader
+import kotlin.time.Duration.Companion.milliseconds
 
 /* This turns a number of seconds into mm:ss, e.g. 125 -> "02:05". */
 private fun formatDuration(totalSeconds: Int): String =
@@ -69,11 +79,12 @@ private fun formatDuration(totalSeconds: Int): String =
 /*
  * The Live Trip screen, where a trip is recorded. Pressing Start begins a timer and
  * turns on the accelerometer, which counts a harsh event each time the movement
- * passes the threshold from Settings. The user can pick a vehicle before starting,
- * and it is locked while the trip is recording. Pressing Stop opens a dialog that
- * asks for the distance and saves the trip to the database. The screen also shows a
- * pulsing red dot while recording, so the user can see at a glance that a trip is
- * being tracked.
+ * passes the threshold from Settings. If the user allows location, GPS adds up the
+ * distance while recording; if not, the distance is typed in at the end. The user can
+ * pick a vehicle before starting, and it is locked while the trip is recording.
+ * Pressing Stop opens a dialog with the distance and saves the trip to the database.
+ * The screen also shows a pulsing red dot while recording, so the user can see at a
+ * glance that a trip is being tracked.
  */
 @Composable
 fun LiveTripScreen(modifier: Modifier = Modifier) {
@@ -96,11 +107,45 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
     var showSaveDialog by remember { mutableStateOf(false) }
     var distanceText by remember { mutableStateOf("") }
 
+    // GPS distance. distanceMeters is added up from location updates while recording.
+    var distanceMeters by remember { mutableDoubleStateOf(0.0) }
+    var showLocationNotice by remember { mutableStateOf(false) }
+    var locationGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+
     val sensorManager = remember {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     }
     val sensor = remember {
         sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
+    }
+    val locationManager = remember {
+        context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    }
+
+    // Resets everything and starts recording. Used by every way a trip can begin.
+    fun beginTrip() {
+        eventCount = 0
+        currentStrength = 0f
+        elapsedSeconds = 0
+        distanceMeters = 0.0
+        startedAt = System.currentTimeMillis()
+        isRecording = true
+    }
+
+    // Shows Android's permission pop-up. Android 12+ needs fine and coarse requested
+    // together. The trip starts either way: without precise permission the distance
+    // is simply typed in at the end.
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        locationGranted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        beginTrip()
     }
 
     // Timer: a coroutine tied to this screen (lecture 10). It restarts when
@@ -108,7 +153,7 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
     LaunchedEffect(isRecording) {
         while (isRecording) {
             elapsedSeconds = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
-            delay(500)
+            delay(500.milliseconds)
         }
     }
 
@@ -141,6 +186,46 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    // GPS listener. Like the sensor, it runs only while recording and is removed when
+    // the trip stops or the screen closes, so it never drains the battery (lecture 11).
+    DisposableEffect(isRecording, locationGranted) {
+        if (!isRecording || !locationGranted) {
+            onDispose { }
+        } else {
+            var last: Location? = null
+            val listener = object : LocationListener {
+                override fun onLocationChanged(location: Location) {
+                    // Ignore poor fixes: they jump around and would add fake distance.
+                    if (location.hasAccuracy() && location.accuracy > 50f) return
+                    val previous = last
+                    if (previous == null) {
+                        last = location
+                    } else {
+                        val step = previous.distanceTo(location)
+                        // Ignore tiny moves: GPS drifts a few metres even when parked.
+                        if (step >= 3f) {
+                            distanceMeters += step
+                            last = location
+                        }
+                    }
+                }
+
+                override fun onProviderEnabled(provider: String) {}
+                override fun onProviderDisabled(provider: String) {}
+            }
+            try {
+                // A fix at most every 2 seconds and only after 5 metres: enough accuracy
+                // for distance without draining the battery.
+                locationManager.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER, 2000L, 5f, listener
+                )
+            } catch (e: SecurityException) {
+                // Permission was taken away while the screen was open: no GPS distance.
+            }
+            onDispose { locationManager.removeUpdates(listener) }
+        }
+    }
+
     // Drives the pulsing recording dot. The value fades between 25% and 100% and
     // repeats forever, going back and forth. It is only drawn while recording.
     val pulse = rememberInfiniteTransition(label = "pulse")
@@ -150,7 +235,6 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
         label = "pulseAlpha"
     )
-
 
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),
@@ -211,20 +295,25 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
             }
 
             Text("$eventCount harsh events", style = MaterialTheme.typography.titleLarge)
+            if (locationGranted) {
+                Text("Distance: ${"%.2f".format(distanceMeters / 1000.0)} km (GPS)")
+            } else {
+                Text("GPS is off. You will enter the distance when you stop.")
+            }
             Text("Current strength: ${"%.1f".format(currentStrength)} m/s²")
             Text("Threshold: ${"%.1f".format(threshold)} m/s²")
 
             Button(
                 onClick = {
                     if (!isRecording) {
-                        eventCount = 0
-                        currentStrength = 0f
-                        elapsedSeconds = 0
-                        startedAt = System.currentTimeMillis()
-                        isRecording = true
+                        // Explain before asking, if we do not have permission yet.
+                        if (locationGranted) beginTrip() else showLocationNotice = true
                     } else {
                         isRecording = false
-                        distanceText = ""
+                        // Pre-fill the distance from GPS. Dot as decimal separator, always.
+                        distanceText = if (locationGranted) {
+                            "%.2f".format(Locale.US, distanceMeters / 1000.0)
+                        } else ""
                         showSaveDialog = true
                     }
                 },
@@ -235,7 +324,40 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    // Shown after Stop. Distance is typed by the user until GPS is added.
+    // Asked before the Android pop-up, so the user knows what the location is used for.
+    if (showLocationNotice) {
+        AlertDialog(
+            onDismissRequest = { showLocationNotice = false },
+            title = { Text("Use your location?") },
+            text = {
+                Text(
+                    "SmoothDrive uses your location only while a trip is recording, to " +
+                            "measure the distance. Only the total distance is saved, on this " +
+                            "phone. Your route is never stored or uploaded. You can say no " +
+                            "and type the distance yourself."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLocationNotice = false
+                    permissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                }) { Text("Allow") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showLocationNotice = false
+                    beginTrip()
+                }) { Text("Not now") }
+            }
+        )
+    }
+
+    // Shown after Stop. The distance is filled in from GPS when allowed, otherwise typed.
     if (showSaveDialog) {
         val distance = distanceText.replace(',', '.').toDoubleOrNull()
         val distanceValid = distance != null && distance >= 0.0
@@ -252,6 +374,9 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
                         label = { Text("Distance (km)") },
                         singleLine = true,
                         isError = distanceText.isNotEmpty() && !distanceValid,
+                        supportingText = {
+                            if (locationGranted) Text("Measured by GPS. You can correct it.")
+                        },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
                 }
