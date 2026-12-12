@@ -144,7 +144,7 @@ fun SmoothDriveApp() {
             }
             composable(Routes.VEHICLES) { VehiclesScreen(onMessage = showMessage) }
             composable(Routes.REPORT) { WeeklyReportScreen() }
-            composable(Routes.SETTINGS) { SettingsScreen() }
+            composable(Routes.SETTINGS) { SettingsScreen(onMessage = showMessage) }
             composable(Routes.LIVE_TRIP) { LiveTripScreen(onMessage = showMessage) }
         }
     }
