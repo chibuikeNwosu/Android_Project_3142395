@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bottom navigation -->
+    <string name="nav_dashboard">Panel</string>
+    <string name="nav_history">Historial</string>
+    <string name="nav_vehicles">Vehículos</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_subtitle">Haz que SmoothDrive funcione para tu negocio.</string>
+    <string name="settings_business_name">Nombre del negocio</string>
+    <string name="settings_owner_email">Correo del propietario</string>
+    <string name="settings_email_error">Introduce un correo válido</string>
+    <string name="settings_use_miles">Usar millas en lugar de kilómetros</string>
+    <string name="settings_threshold">Umbral de eventos bruscos: %1$s m/s²</string>
+    <string name="settings_threshold_hint">Los valores más bajos detectan más eventos</string>
+    <string name="settings_save">Guardar</string>
+    <string name="settings_saved">Ajustes guardados</string>
+    <string name="settings_feedback">Enviar comentarios</string>
+    <string name="settings_no_email">No se encontró ninguna aplicación de correo</string>
+    <string name="feedback_subject">Comentarios sobre SmoothDrive</string>
+</resources>

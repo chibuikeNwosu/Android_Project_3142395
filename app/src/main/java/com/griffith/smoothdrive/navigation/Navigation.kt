@@ -38,6 +38,8 @@ import com.griffith.smoothdrive.ui.screens.TripDetailActivity
 import com.griffith.smoothdrive.ui.screens.VehiclesScreen
 import com.griffith.smoothdrive.ui.screens.WeeklyReportScreen
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import com.griffith.smoothdrive.R
 
 /*
  * One place for every screen's route name. A route is the text Navigation Compose
@@ -55,7 +57,7 @@ object Routes {
     const val SETTINGS = "settings"
 }
 
-data class BottomItem(val route: String, val label: String, val icon: ImageVector)
+data class BottomItem(val route: String, val labelRes: Int, val icon: ImageVector)
 
 /*
  * The root of the app's UI. It builds the bottom navigation bar and the navigation
@@ -81,10 +83,10 @@ fun SmoothDriveApp() {
     val currentRoute = backStackEntry?.destination?.route
 
     val items = listOf(
-        BottomItem(Routes.DASHBOARD, "Dashboard", Icons.Default.Home),
-        BottomItem(Routes.HISTORY, "History", Icons.AutoMirrored.Filled.List),
-        BottomItem(Routes.VEHICLES, "Vehicles", Icons.Default.Build),
-        BottomItem(Routes.SETTINGS, "Settings", Icons.Default.Settings)
+        BottomItem(Routes.DASHBOARD, R.string.nav_dashboard, Icons.Default.Home),
+        BottomItem(Routes.HISTORY, R.string.nav_history, Icons.AutoMirrored.Filled.List),
+        BottomItem(Routes.VEHICLES, R.string.nav_vehicles, Icons.Default.Build),
+        BottomItem(Routes.SETTINGS, R.string.nav_settings, Icons.Default.Settings)
     )
 
     Scaffold(
@@ -103,8 +105,8 @@ fun SmoothDriveApp() {
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(item.icon, contentDescription = item.label) },
-                        label = { Text(item.label) }
+                        icon = { Icon(item.icon, contentDescription = stringResource(item.labelRes)) },
+                        label = { Text(stringResource(item.labelRes)) }
                     )
                 }
             }

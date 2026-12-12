@@ -28,8 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.griffith.smoothdrive.R
 import com.griffith.smoothdrive.data.SettingsStore
 import com.griffith.smoothdrive.ui.components.ScreenHeader
 
@@ -40,7 +42,8 @@ private const val FEEDBACK_EMAIL = "feedback@smoothdrive.example"
  * The Settings screen. It is a form for the business name, owner email, units and the
  * harsh event threshold. Edits are held in state and only written to storage when Save
  * is pressed. At the bottom, a feedback button opens the user's email app with the
- * address and subject already filled in. onMessage asks the main screen to show a
+ * address and subject already filled in. All visible text comes from string resources,
+ * so the screen follows the phone's language. onMessage asks the main screen to show a
  * snackbar, so Settings reports its outcomes the same way as every other screen.
  */
 @Composable
@@ -57,6 +60,12 @@ fun SettingsScreen(
     val emailValid = settings.ownerEmail.isBlank() ||
             Patterns.EMAIL_ADDRESS.matcher(settings.ownerEmail).matches()
 
+    // stringResource only works while drawing, not inside a click handler. So the
+    // texts that a click needs are looked up here first and used later.
+    val savedMessage = stringResource(R.string.settings_saved)
+    val noEmailMessage = stringResource(R.string.settings_no_email)
+    val feedbackSubject = stringResource(R.string.feedback_subject)
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -64,7 +73,10 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        ScreenHeader("Settings", "Make SmoothDrive work for your business.")
+        ScreenHeader(
+            stringResource(R.string.settings_title),
+            stringResource(R.string.settings_subtitle)
+        )
 
         OutlinedTextField(
             value = settings.businessName,
@@ -72,7 +84,7 @@ fun SettingsScreen(
             onValueChange = {
                 if (it.length <= 40) settings = settings.copy(businessName = it)
             },
-            label = { Text("Business name") },
+            label = { Text(stringResource(R.string.settings_business_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -80,10 +92,12 @@ fun SettingsScreen(
         OutlinedTextField(
             value = settings.ownerEmail,
             onValueChange = { settings = settings.copy(ownerEmail = it) },
-            label = { Text("Owner email") },
+            label = { Text(stringResource(R.string.settings_owner_email)) },
             singleLine = true,
             isError = !emailValid,
-            supportingText = { if (!emailValid) Text("Enter a valid email address") },
+            supportingText = {
+                if (!emailValid) Text(stringResource(R.string.settings_email_error))
+            },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth()
         )
@@ -93,7 +107,7 @@ fun SettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Use miles instead of kilometres")
+            Text(stringResource(R.string.settings_use_miles))
             Switch(
                 checked = settings.useMiles,
                 onCheckedChange = { settings = settings.copy(useMiles = it) }
@@ -101,14 +115,20 @@ fun SettingsScreen(
         }
 
         Column {
-            Text("Harsh event threshold: ${"%.1f".format(settings.sensitivity)} m/s²")
+            // The number is passed in and fills the %1$s placeholder in the string.
+            Text(
+                stringResource(
+                    R.string.settings_threshold,
+                    "%.1f".format(settings.sensitivity)
+                )
+            )
             Slider(
                 value = settings.sensitivity,
                 onValueChange = { settings = settings.copy(sensitivity = it) },
                 valueRange = 1.0f..2.5f
             )
             Text(
-                "Lower values detect more events",
+                stringResource(R.string.settings_threshold_hint),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -117,10 +137,10 @@ fun SettingsScreen(
             enabled = emailValid,
             onClick = {
                 store.save(settings)
-                onMessage("Settings saved")
+                onMessage(savedMessage)
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Save") }
+        ) { Text(stringResource(R.string.settings_save)) }
 
         // An implicit intent: we describe what we want (send an email) and Android
         // picks an app that can do it. "mailto:" limits the choice to email apps.
@@ -129,17 +149,17 @@ fun SettingsScreen(
                 val intent = Intent(Intent.ACTION_SENDTO).apply {
                     data = Uri.parse("mailto:")
                     putExtra(Intent.EXTRA_EMAIL, arrayOf(FEEDBACK_EMAIL))
-                    putExtra(Intent.EXTRA_SUBJECT, "SmoothDrive feedback")
+                    putExtra(Intent.EXTRA_SUBJECT, feedbackSubject)
                 }
                 // If the device has no email app, startActivity throws. We catch it and
                 // tell the user instead of letting the app crash.
                 try {
                     context.startActivity(intent)
                 } catch (e: ActivityNotFoundException) {
-                    onMessage("No email app found on this device")
+                    onMessage(noEmailMessage)
                 }
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Send feedback") }
+        ) { Text(stringResource(R.string.settings_feedback)) }
     }
 }
