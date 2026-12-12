@@ -2,6 +2,8 @@ package com.griffith.smoothdrive.ui.screens
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -10,6 +12,7 @@ import android.hardware.SensorManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.BatteryManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,6 +75,19 @@ import java.util.Locale
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
 
+/*
+ * Returns true when the battery is at 20% or less. It reads the system's latest
+ * battery status, which Android keeps ready, so it costs almost nothing and does not
+ * need a permission or a listener running in the background.
+ */
+private fun isBatteryLow(context: Context): Boolean {
+    val status = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+    val level = status?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+    val scale = status?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+    if (level < 0 || scale <= 0) return false
+    return level * 100 / scale <= 20
+}
+
 /* This turns a number of seconds into mm:ss, e.g. 125 -> "02:05". */
 private fun formatDuration(totalSeconds: Int): String =
     "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
@@ -80,11 +96,12 @@ private fun formatDuration(totalSeconds: Int): String =
  * The Live Trip screen, where a trip is recorded. Pressing Start begins a timer and
  * turns on the accelerometer, which counts a harsh event each time the movement
  * passes the threshold from Settings. If the user allows location, GPS adds up the
- * distance while recording; if not, the distance is typed in at the end. The user can
- * pick a vehicle before starting, and it is locked while the trip is recording.
- * Pressing Stop opens a dialog with the distance and saves the trip to the database.
- * The screen also shows a pulsing red dot while recording, so the user can see at a
- * glance that a trip is being tracked.
+ * distance while recording; if not, the distance is typed in at the end. On a low
+ * battery the sensor and GPS are read less often to save power. The user can pick a
+ * vehicle before starting, and it is locked while the trip is recording. Pressing Stop
+ * opens a dialog with the distance and saves the trip to the database. The screen also
+ * shows a pulsing red dot while recording, so the user can see at a glance that a trip
+ * is being tracked.
  */
 @Composable
 fun LiveTripScreen(modifier: Modifier = Modifier) {
@@ -106,6 +123,9 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
 
     var showSaveDialog by remember { mutableStateOf(false) }
     var distanceText by remember { mutableStateOf("") }
+
+    // True when this trip started on a low battery, so it samples less often.
+    var lowBatteryMode by remember { mutableStateOf(false) }
 
     // GPS distance. distanceMeters is added up from location updates while recording.
     var distanceMeters by remember { mutableDoubleStateOf(0.0) }
@@ -135,6 +155,7 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
         elapsedSeconds = 0
         distanceMeters = 0.0
         startedAt = System.currentTimeMillis()
+        lowBatteryMode = isBatteryLow(context)
         isRecording = true
     }
 
@@ -179,9 +200,10 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
 
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
             }
-            sensorManager.registerListener(
-                listener, sensor, SensorManager.SENSOR_DELAY_UI
-            )
+            // A slower rate on a low battery: less accurate, but much less power (lecture 11).
+            val sampleRate = if (lowBatteryMode) SensorManager.SENSOR_DELAY_NORMAL
+            else SensorManager.SENSOR_DELAY_UI
+            sensorManager.registerListener(listener, sensor, sampleRate)
             onDispose { sensorManager.unregisterListener(listener) }
         }
     }
@@ -214,10 +236,11 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
                 override fun onProviderDisabled(provider: String) {}
             }
             try {
-                // A fix at most every 2 seconds and only after 5 metres: enough accuracy
-                // for distance without draining the battery.
+                // A fix at most every 2 seconds (5 on a low battery) and only after 5
+                // metres: enough accuracy for distance without draining the battery.
+                val minTimeMs = if (lowBatteryMode) 5000L else 2000L
                 locationManager.requestLocationUpdates(
-                    LocationManager.GPS_PROVIDER, 2000L, 5f, listener
+                    LocationManager.GPS_PROVIDER, minTimeMs, 5f, listener
                 )
             } catch (e: SecurityException) {
                 // Permission was taken away while the screen was open: no GPS distance.
@@ -265,6 +288,11 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
                 }
             } else {
                 Text("Ready when you are")
+            }
+
+            // Tells the user why readings are less frequent on a low battery.
+            if (isRecording && lowBatteryMode) {
+                Text("Battery low: saving power by checking less often.")
             }
 
             // Vehicle picker. Locked while recording so the trip keeps one vehicle.
