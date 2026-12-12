@@ -50,7 +50,11 @@ fun formatTripDate(millis: Long): String =
  * message instead of an empty page.
  */
 @Composable
-fun HistoryScreen(onTripClick: (Trip) -> Unit, modifier: Modifier = Modifier) {
+fun HistoryScreen(
+    onTripClick: (Trip) -> Unit,
+    modifier: Modifier = Modifier,
+    onMessage: (String) -> Unit = {}
+) {
     val viewModel: TripsViewModel = viewModel()
     val trips by viewModel.trips.collectAsState()
 

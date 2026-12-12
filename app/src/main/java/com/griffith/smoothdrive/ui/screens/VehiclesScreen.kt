@@ -45,11 +45,13 @@ import com.griffith.smoothdrive.viewmodel.VehiclesViewModel
  * user add, edit and delete them. Adding and editing share one form dialog, so the
  * two always behave the same way. Deleting asks for confirmation first, because it
  * cannot be undone. The list comes from VehiclesViewModel as state, so it updates by
- * itself after every change.
+ * itself after every change. After each change, onMessage asks the main screen to
+ * show a snackBar so the user can see the outcome.
  */
 @Composable
 fun VehiclesScreen(
     modifier: Modifier = Modifier,
+    onMessage: (String) -> Unit = {},
     viewModel: VehiclesViewModel = viewModel()
 ) {
     val vehicles by viewModel.vehicles.collectAsState()
@@ -105,6 +107,7 @@ fun VehiclesScreen(
             onDismiss = { showForm = false },
             onSave = { vehicle ->
                 if (editing == null) viewModel.addVehicle(vehicle) else viewModel.updateVehicle(vehicle)
+                onMessage(if (editing == null) "Vehicle added" else "Vehicle updated")
                 showForm = false
             }
         )
@@ -119,6 +122,7 @@ fun VehiclesScreen(
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteVehicle(vehicle)
+                    onMessage("${vehicle.name} deleted")
                     vehicleToDelete = null
                 }) { Text("Delete") }
             },

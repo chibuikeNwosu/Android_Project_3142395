@@ -21,6 +21,9 @@ interface TripDao {
     // Newest first. As a Flow, the screen update automatically when a trip is added.
     @Query("SELECT * FROM trips ORDER BY startedAt DESC")
     fun getAll(): Flow<List<Trip>>
+    // Finds one trip by its id. The :id is a parameter, so typed text can never change the SQL.
+    @Query("SELECT * FROM trips WHERE id = :id")
+    suspend fun getById(id: Int): Trip?
 
     @Insert
     suspend fun insert(trip: Trip): Long

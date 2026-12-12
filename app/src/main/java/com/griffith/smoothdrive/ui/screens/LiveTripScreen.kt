@@ -13,7 +13,6 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.BatteryManager
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
@@ -89,7 +88,7 @@ private fun isBatteryLow(context: Context): Boolean {
 }
 
 /* This turns a number of seconds into mm:ss, e.g. 125 -> "02:05". */
-private fun formatDuration(totalSeconds: Int): String =
+fun formatDuration(totalSeconds: Int): String =
     "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 
 /*
@@ -104,7 +103,7 @@ private fun formatDuration(totalSeconds: Int): String =
  * is being tracked.
  */
 @Composable
-fun LiveTripScreen(modifier: Modifier = Modifier) {
+fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = {}) {
     val context = LocalContext.current
     val threshold = remember { SettingsStore(context).load().sensitivity }
 
@@ -426,12 +425,15 @@ fun LiveTripScreen(modifier: Modifier = Modifier) {
                             )
                         )
                         showSaveDialog = false
-                        Toast.makeText(context, "Trip saved", Toast.LENGTH_SHORT).show()
+                        onMessage("Trip saved")
                     }
                 ) { Text("Save") }
             },
             dismissButton = {
-                TextButton(onClick = { showSaveDialog = false }) { Text("Discard") }
+                TextButton(onClick = {
+                    showSaveDialog = false
+                    onMessage("Trip discarded")
+                }) { Text("Discard") }
             }
         )
     }

@@ -40,5 +40,9 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteTrip(trip: Trip) {
         viewModelScope.launch { dao.delete(trip) }
+
     }
+    // Loads one trip for the detail screen. It is a suspend function, so the database
+    // read happens off the main thread.
+    suspend fun getTrip(id: Int): Trip? = dao.getById(id)
 }
