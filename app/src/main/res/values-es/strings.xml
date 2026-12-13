@@ -117,4 +117,13 @@
     <string name="report_tips">Consejos de conducción ecológica (SEAI)</string>
     <string name="report_no_browser">No se encontró ningún navegador</string>
     <string name="report_text">Informe semanal de SmoothDrive\nViajes: %1$s\nDistancia: %2$s km\nEventos bruscos: %3$s\nEventos por 100 km: %4$s</string>
+
+    <!-- Dashboard hero -->
+    <string name="hero_this_week">Esta semana</string>
+    <string name="hero_smoothness">Puntuación de suavidad</string>
+    <string name="hero_no_trips">Graba un viaje para ver tu puntuación</string>
+    <string name="hero_trips">Viajes</string>
+    <string name="hero_distance">Distancia</string>
+    <string name="hero_events">Eventos</string>
+    <string name="hero_km_value">%1$s km</string>
 </resources>

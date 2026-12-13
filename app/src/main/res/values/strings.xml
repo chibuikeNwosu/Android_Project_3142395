@@ -117,4 +117,13 @@
     <string name="report_tips">Eco-driving tips (SEAI)</string>
     <string name="report_no_browser">No browser found on this device</string>
     <string name="report_text">SmoothDrive weekly report\nTrips: %1$s\nDistance: %2$s km\nHarsh events: %3$s\nEvents per 100 km: %4$s</string>
+
+    <!-- Dashboard hero -->
+    <string name="hero_this_week">This week</string>
+    <string name="hero_smoothness">Smoothness score</string>
+    <string name="hero_no_trips">Record a trip to see your score</string>
+    <string name="hero_trips">Trips</string>
+    <string name="hero_distance">Distance</string>
+    <string name="hero_events">Events</string>
+    <string name="hero_km_value">%1$s km</string>
 </resources>

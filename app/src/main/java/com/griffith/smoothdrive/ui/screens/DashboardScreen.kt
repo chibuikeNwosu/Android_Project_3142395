@@ -28,6 +28,7 @@ import com.griffith.smoothdrive.data.weeklyStatsFromTrips
 import com.griffith.smoothdrive.ui.components.ScreenHeader
 import com.griffith.smoothdrive.ui.components.WeeklySummaryCard
 import com.griffith.smoothdrive.viewmodel.TripsViewModel
+import com.griffith.smoothdrive.ui.components.HeroCard
 
 /*
  * The Home screen, and the first thing the user sees. It shows this week's summary
@@ -52,6 +53,8 @@ fun DashboardScreen(
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
 
+    val stats = weeklyStatsFromTrips(trips)
+
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -67,7 +70,12 @@ fun DashboardScreen(
             modifier = Modifier.fillMaxWidth(),
             enter = fadeIn(tween(700)) + slideInVertically(tween(700)) { it / 4 }
         ) {
-            WeeklySummaryCard(weeklyStatsFromTrips(trips))
+            HeroCard(
+                tripCount = stats.trips,
+                distanceKm = stats.distanceKm,
+                harshEvents = stats.harshEvents,
+                eventsPer100Km = stats.eventsPer100Km
+            )
         }
 
         Button(onClick = onStartTrip, modifier = Modifier.fillMaxWidth()) {
