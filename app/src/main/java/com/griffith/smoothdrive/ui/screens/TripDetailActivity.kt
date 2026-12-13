@@ -21,6 +21,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,19 +31,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.griffith.smoothdrive.R
 import com.griffith.smoothdrive.data.Trip
 import com.griffith.smoothdrive.ui.components.ScreenHeader
 import com.griffith.smoothdrive.ui.theme.SmoothDriveTheme
 import com.griffith.smoothdrive.viewmodel.TripsViewModel
 import com.griffith.smoothdrive.viewmodel.VehiclesViewModel
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 
 /*
@@ -74,16 +75,20 @@ class TripDetailActivity : ComponentActivity() {
  * Shows one trip's numbers and lets the user write a note or delete it. The trip is
  * loaded in a LaunchedEffect (lecture 10), a coroutine tied to this screen, so the
  * database read never freezes the UI. A progress indicator shows while it loads.
- * Deleting asks for confirmation first, because it cannot be undone.
+ * Deleting asks for confirmation first, because it cannot be undone. This screen has
+ * its own snackbar, because it is a separate activity from the main app. All visible
+ * text comes from string resources.
  */
 @Composable
 fun TripDetailScreen(tripId: Int, onBack: () -> Unit) {
-    val context = LocalContext.current
     val snackBarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val tripsViewModel: TripsViewModel = viewModel()
     val vehiclesViewModel: VehiclesViewModel = viewModel()
     val vehicles by vehiclesViewModel.vehicles.collectAsState()
+
+    // Looked up here because a click handler cannot call stringResource.
+    val noteSavedMessage = stringResource(R.string.detail_note_saved)
 
     var trip by remember { mutableStateOf<Trip?>(null) }
     var loaded by remember { mutableStateOf(false) }
@@ -110,16 +115,19 @@ fun TripDetailScreen(tripId: Int, onBack: () -> Unit) {
             if (!loaded) {
                 CircularProgressIndicator()
             } else if (current == null) {
-                ScreenHeader("Trip not found", "It may have been deleted.")
+                ScreenHeader(
+                    stringResource(R.string.detail_not_found),
+                    stringResource(R.string.detail_not_found_sub)
+                )
                 Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-                    Text("Back to history")
+                    Text(stringResource(R.string.detail_back_history))
                 }
             } else {
                 val per100 = if (current.distanceKm > 0) {
                     current.harshEvents / current.distanceKm * 100
                 } else 0.0
-                val vehicleName =
-                    vehicles.firstOrNull { it.id == current.vehicleId }?.name ?: "No vehicle"
+                val vehicleName = vehicles.firstOrNull { it.id == current.vehicleId }?.name
+                    ?: stringResource(R.string.live_no_vehicle)
 
                 // The note being typed. remember(current.id) gives each trip its own copy.
                 var note by remember(current.id) { mutableStateOf(current.note) }
@@ -131,14 +139,24 @@ fun TripDetailScreen(tripId: Int, onBack: () -> Unit) {
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Distance: ${"%.2f".format(current.distanceKm)} km")
-                        Text("Duration: ${formatDuration(current.durationSeconds)}")
-                        Text("Harsh events: ${current.harshEvents}")
                         Text(
-                            "Events per 100 km: ${"%.1f".format(per100)}",
+                            stringResource(
+                                R.string.detail_distance,
+                                "%.2f".format(current.distanceKm)
+                            )
+                        )
+                        Text(
+                            stringResource(
+                                R.string.detail_duration,
+                                formatDuration(current.durationSeconds)
+                            )
+                        )
+                        Text(stringResource(R.string.detail_events, current.harshEvents))
+                        Text(
+                            stringResource(R.string.detail_per100, "%.1f".format(per100)),
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Text("Vehicle: $vehicleName")
+                        Text(stringResource(R.string.detail_vehicle, vehicleName))
                     }
                 }
 
@@ -146,7 +164,7 @@ fun TripDetailScreen(tripId: Int, onBack: () -> Unit) {
                     value = note,
                     // Limit the note to 200 characters, the same idea as the other fields.
                     onValueChange = { if (it.length <= 200) note = it },
-                    label = { Text("Trip note") },
+                    label = { Text(stringResource(R.string.detail_note_label)) },
                     supportingText = { Text("${note.length}/200") },
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth()
@@ -159,14 +177,14 @@ fun TripDetailScreen(tripId: Int, onBack: () -> Unit) {
                         val updated = current.copy(note = note)
                         tripsViewModel.updateTrip(updated)
                         trip = updated
-                        scope.launch { snackBarHostState.showSnackbar("Note saved") }
+                        scope.launch { snackBarHostState.showSnackbar(noteSavedMessage) }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Save note") }
+                ) { Text(stringResource(R.string.detail_save_note)) }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
-                        Text("Back")
+                        Text(stringResource(R.string.detail_back))
                     }
                     OutlinedButton(
                         onClick = { showDeleteDialog = true },
@@ -174,24 +192,28 @@ fun TripDetailScreen(tripId: Int, onBack: () -> Unit) {
                             contentColor = MaterialTheme.colorScheme.error
                         ),
                         modifier = Modifier.weight(1f)
-                    ) { Text("Delete") }
+                    ) { Text(stringResource(R.string.action_delete)) }
                 }
 
                 // Deleting is permanent, so it only happens after the user confirms here.
                 if (showDeleteDialog) {
                     AlertDialog(
                         onDismissRequest = { showDeleteDialog = false },
-                        title = { Text("Delete this trip?") },
-                        text = { Text("${current.title} will be removed permanently.") },
+                        title = { Text(stringResource(R.string.trip_delete_title)) },
+                        text = {
+                            Text(stringResource(R.string.trip_delete_body, current.title))
+                        },
                         confirmButton = {
                             TextButton(onClick = {
                                 tripsViewModel.deleteTrip(current)
                                 showDeleteDialog = false
                                 onBack()
-                            }) { Text("Delete") }
+                            }) { Text(stringResource(R.string.action_delete)) }
                         },
                         dismissButton = {
-                            TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
+                            TextButton(onClick = { showDeleteDialog = false }) {
+                                Text(stringResource(R.string.action_cancel))
+                            }
                         }
                     )
                 }

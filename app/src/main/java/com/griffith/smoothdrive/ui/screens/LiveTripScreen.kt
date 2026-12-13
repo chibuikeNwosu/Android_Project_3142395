@@ -56,10 +56,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.griffith.smoothdrive.R
 import com.griffith.smoothdrive.data.SettingsStore
 import com.griffith.smoothdrive.data.Trip
 import com.griffith.smoothdrive.data.Vehicle
@@ -100,7 +102,7 @@ fun formatDuration(totalSeconds: Int): String =
  * vehicle before starting, and it is locked while the trip is recording. Pressing Stop
  * opens a dialog with the distance and saves the trip to the database. The screen also
  * shows a pulsing red dot while recording, so the user can see at a glance that a trip
- * is being tracked.
+ * is being tracked. All visible text comes from string resources.
  */
 @Composable
 fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = {}) {
@@ -262,10 +264,13 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
         modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        ScreenHeader("Live Trip", "Record a trip and count harsh events.")
+        ScreenHeader(
+            stringResource(R.string.live_title),
+            stringResource(R.string.live_subtitle)
+        )
 
         if (sensor == null) {
-            Text("This device has no linear acceleration sensor.")
+            Text(stringResource(R.string.live_no_sensor))
         } else {
             Text(
                 formatDuration(elapsedSeconds),
@@ -283,15 +288,15 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
                             .alpha(pulseAlpha)
                             .background(MaterialTheme.colorScheme.error, CircleShape)
                     )
-                    Text("Recording. Nothing to do, just drive safely.")
+                    Text(stringResource(R.string.live_recording))
                 }
             } else {
-                Text("Ready when you are")
+                Text(stringResource(R.string.live_ready))
             }
 
             // Tells the user why readings are less frequent on a low battery.
             if (isRecording && lowBatteryMode) {
-                Text("Battery low: saving power by checking less often.")
+                Text(stringResource(R.string.live_battery_low))
             }
 
             // Vehicle picker. Locked while recording so the trip keeps one vehicle.
@@ -302,14 +307,14 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
                     enabled = !isRecording,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(selectedVehicle?.name ?: "Choose vehicle (optional)")
+                    Text(selectedVehicle?.name ?: stringResource(R.string.live_choose_vehicle))
                 }
                 DropdownMenu(
                     expanded = vehicleMenuOpen,
                     onDismissRequest = { vehicleMenuOpen = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("No vehicle") },
+                        text = { Text(stringResource(R.string.live_no_vehicle)) },
                         onClick = { selectedVehicle = null; vehicleMenuOpen = false }
                     )
                     vehicles.forEach { vehicle ->
@@ -321,14 +326,22 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
                 }
             }
 
-            Text("$eventCount harsh events", style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.live_events, eventCount),
+                style = MaterialTheme.typography.titleLarge
+            )
             if (locationGranted) {
-                Text("Distance: ${"%.2f".format(distanceMeters / 1000.0)} km (GPS)")
+                Text(
+                    stringResource(
+                        R.string.live_distance_gps,
+                        "%.2f".format(distanceMeters / 1000.0)
+                    )
+                )
             } else {
-                Text("GPS is off. You will enter the distance when you stop.")
+                Text(stringResource(R.string.live_gps_off))
             }
-            Text("Current strength: ${"%.1f".format(currentStrength)} m/s²")
-            Text("Threshold: ${"%.1f".format(threshold)} m/s²")
+            Text(stringResource(R.string.live_strength, "%.1f".format(currentStrength)))
+            Text(stringResource(R.string.live_threshold, "%.1f".format(threshold)))
 
             Button(
                 onClick = {
@@ -346,7 +359,11 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (isRecording) "Stop" else "Start")
+                Text(
+                    stringResource(
+                        if (isRecording) R.string.live_stop else R.string.live_start
+                    )
+                )
             }
         }
     }
@@ -355,15 +372,8 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
     if (showLocationNotice) {
         AlertDialog(
             onDismissRequest = { showLocationNotice = false },
-            title = { Text("Use your location?") },
-            text = {
-                Text(
-                    "SmoothDrive uses your location only while a trip is recording, to " +
-                            "measure the distance. Only the total distance is saved, on this " +
-                            "phone. Your route is never stored or uploaded. You can say no " +
-                            "and type the distance yourself."
-                )
-            },
+            title = { Text(stringResource(R.string.location_title)) },
+            text = { Text(stringResource(R.string.location_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     showLocationNotice = false
@@ -373,13 +383,13 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
                             Manifest.permission.ACCESS_COARSE_LOCATION
                         )
                     )
-                }) { Text("Allow") }
+                }) { Text(stringResource(R.string.location_allow)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     showLocationNotice = false
                     beginTrip()
-                }) { Text("Not now") }
+                }) { Text(stringResource(R.string.location_not_now)) }
             }
         )
     }
@@ -391,18 +401,24 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
 
         AlertDialog(
             onDismissRequest = { showSaveDialog = false },
-            title = { Text("Save this trip?") },
+            title = { Text(stringResource(R.string.save_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("${formatDuration(elapsedSeconds)} and $eventCount harsh events")
+                    Text(
+                        stringResource(
+                            R.string.save_summary,
+                            formatDuration(elapsedSeconds),
+                            eventCount
+                        )
+                    )
                     OutlinedTextField(
                         value = distanceText,
                         onValueChange = { distanceText = it },
-                        label = { Text("Distance (km)") },
+                        label = { Text(stringResource(R.string.save_distance_label)) },
                         singleLine = true,
                         isError = distanceText.isNotEmpty() && !distanceValid,
                         supportingText = {
-                            if (locationGranted) Text("Measured by GPS. You can correct it.")
+                            if (locationGranted) Text(stringResource(R.string.save_gps_hint))
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                     )
@@ -412,8 +428,12 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
                 TextButton(
                     enabled = distanceValid,
                     onClick = {
-                        val title = "Trip, " + SimpleDateFormat("d MMM, HH:mm", Locale.getDefault())
-                            .format(Date(startedAt))
+                        // The title is built in the phone's current language when saved.
+                        val title = context.getString(
+                            R.string.trip_title,
+                            SimpleDateFormat("d MMM, HH:mm", Locale.getDefault())
+                                .format(Date(startedAt))
+                        )
                         tripsViewModel.addTrip(
                             Trip(
                                 vehicleId = selectedVehicle?.id ?: 0,
@@ -425,15 +445,15 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
                             )
                         )
                         showSaveDialog = false
-                        onMessage("Trip saved")
+                        onMessage(context.getString(R.string.trip_saved))
                     }
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     showSaveDialog = false
-                    onMessage("Trip discarded")
-                }) { Text("Discard") }
+                    onMessage(context.getString(R.string.trip_discarded))
+                }) { Text(stringResource(R.string.save_discard)) }
             }
         )
     }

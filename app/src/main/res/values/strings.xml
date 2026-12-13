@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SmoothDrive</string>
+    <string name="app_name" translatable="false">SmoothDrive</string>
     <!-- Bottom navigation -->
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_history">History</string>
@@ -20,4 +20,101 @@
     <string name="settings_feedback">Send feedback</string>
     <string name="settings_no_email">No email app found on this device</string>
     <string name="feedback_subject">SmoothDrive feedback</string>
+
+    <!-- Shared actions -->
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- Fuel types (the database always stores the English word) -->
+    <string name="fuel_petrol">Petrol</string>
+    <string name="fuel_diesel">Diesel</string>
+    <string name="fuel_hybrid">Hybrid</string>
+
+    <!-- Vehicles screen -->
+    <string name="vehicles_title">Vehicles</string>
+    <string name="vehicles_subtitle">Set up your emissions estimates.</string>
+    <string name="vehicles_add">Add vehicle</string>
+    <string name="vehicles_empty">No vehicles yet. Add one so your trips can use its fuel and CO2 figures.</string>
+    <string name="vehicle_details">%1$s · %2$s l/100 km</string>
+    <string name="vehicle_co2">%1$s kg CO2 per litre</string>
+    <string name="vehicle_edit">Edit vehicle</string>
+    <string name="vehicle_delete_desc">Delete vehicle</string>
+    <string name="vehicle_added">Vehicle added</string>
+    <string name="vehicle_updated">Vehicle updated</string>
+    <string name="vehicle_deleted">%1$s deleted</string>
+    <string name="vehicle_delete_title">Delete this vehicle?</string>
+    <string name="vehicle_delete_body">%1$s will be removed permanently.</string>
+    <string name="form_name">Name</string>
+    <string name="form_fuel">Fuel type: %1$s</string>
+    <string name="form_baseline">Baseline (litres per 100 km)</string>
+    <string name="form_baseline_hint">A number between 0 and 50</string>
+    <string name="form_co2">CO2 (kg per litre)</string>
+    <string name="form_co2_hint">A number between 0 and 5</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_tagline">A little smoother, every day.</string>
+    <string name="dashboard_start">Start Trip</string>
+    <string name="dashboard_report">Weekly Report</string>
+
+    <!-- History -->
+    <string name="history_title">Trip History</string>
+    <string name="history_subtitle">Every journey, in one place.</string>
+    <string name="history_empty">No trips yet. Record one from Live Trip.</string>
+    <string name="history_trip_line">%1$s km, %2$d harsh events</string>
+    <string name="history_per100">%1$s events / 100 km</string>
+    <string name="trip_delete_desc">Delete trip</string>
+    <string name="trip_deleted">Trip deleted</string>
+    <string name="trip_delete_title">Delete this trip?</string>
+    <string name="trip_delete_body">%1$s will be removed permanently.</string>
+
+    <!-- Live Trip -->
+    <string name="live_title">Live Trip</string>
+    <string name="live_subtitle">Record a trip and count harsh events.</string>
+    <string name="live_no_sensor">This device has no linear acceleration sensor.</string>
+    <string name="live_recording">Recording. Nothing to do, just drive safely.</string>
+    <string name="live_ready">Ready when you are</string>
+    <string name="live_battery_low">Battery low: saving power by checking less often.</string>
+    <string name="live_choose_vehicle">Choose vehicle (optional)</string>
+    <string name="live_no_vehicle">No vehicle</string>
+    <string name="live_events">%1$d harsh events</string>
+    <string name="live_distance_gps">Distance: %1$s km (GPS)</string>
+    <string name="live_gps_off">GPS is off. You will enter the distance when you stop.</string>
+    <string name="live_strength">Current strength: %1$s m/s²</string>
+    <string name="live_threshold">Threshold: %1$s m/s²</string>
+    <string name="live_start">Start</string>
+    <string name="live_stop">Stop</string>
+    <string name="location_title">Use your location?</string>
+    <string name="location_body">SmoothDrive uses your location only while a trip is recording, to measure the distance. Only the total distance is saved, on this phone. Your route is never stored or uploaded. You can say no and type the distance yourself.</string>
+    <string name="location_allow">Allow</string>
+    <string name="location_not_now">Not now</string>
+    <string name="save_title">Save this trip?</string>
+    <string name="save_summary">%1$s and %2$d harsh events</string>
+    <string name="save_distance_label">Distance (km)</string>
+    <string name="save_gps_hint">Measured by GPS. You can correct it.</string>
+    <string name="save_discard">Discard</string>
+    <string name="trip_title">Trip, %1$s</string>
+    <string name="trip_saved">Trip saved</string>
+    <string name="trip_discarded">Trip discarded</string>
+
+    <!-- Trip detail -->
+    <string name="detail_not_found">Trip not found</string>
+    <string name="detail_not_found_sub">It may have been deleted.</string>
+    <string name="detail_back_history">Back to history</string>
+    <string name="detail_distance">Distance: %1$s km</string>
+    <string name="detail_duration">Duration: %1$s</string>
+    <string name="detail_events">Harsh events: %1$d</string>
+    <string name="detail_per100">Events per 100 km: %1$s</string>
+    <string name="detail_vehicle">Vehicle: %1$s</string>
+    <string name="detail_note_label">Trip note</string>
+    <string name="detail_save_note">Save note</string>
+    <string name="detail_note_saved">Note saved</string>
+    <string name="detail_back">Back</string>
+
+    <!-- Weekly report -->
+    <string name="report_subtitle">Progress for your whole fleet.</string>
+    <string name="report_share">Share report</string>
+    <string name="report_tips">Eco-driving tips (SEAI)</string>
+    <string name="report_no_browser">No browser found on this device</string>
+    <string name="report_text">SmoothDrive weekly report\nTrips: %1$s\nDistance: %2$s km\nHarsh events: %3$s\nEvents per 100 km: %4$s</string>
 </resources>

@@ -20,4 +20,101 @@
     <string name="settings_feedback">Enviar comentarios</string>
     <string name="settings_no_email">No se encontró ninguna aplicación de correo</string>
     <string name="feedback_subject">Comentarios sobre SmoothDrive</string>
+
+    <!-- Shared actions -->
+    <string name="action_save">Guardar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_delete">Eliminar</string>
+
+    <!-- Fuel types -->
+    <string name="fuel_petrol">Gasolina</string>
+    <string name="fuel_diesel">Diésel</string>
+    <string name="fuel_hybrid">Híbrido</string>
+
+    <!-- Vehicles screen -->
+    <string name="vehicles_title">Vehículos</string>
+    <string name="vehicles_subtitle">Configura tus estimaciones de emisiones.</string>
+    <string name="vehicles_add">Añadir vehículo</string>
+    <string name="vehicles_empty">Aún no hay vehículos. Añade uno para que tus viajes usen sus datos de combustible y CO2.</string>
+    <string name="vehicle_details">%1$s · %2$s l/100 km</string>
+    <string name="vehicle_co2">%1$s kg de CO2 por litro</string>
+    <string name="vehicle_edit">Editar vehículo</string>
+    <string name="vehicle_delete_desc">Eliminar vehículo</string>
+    <string name="vehicle_added">Vehículo añadido</string>
+    <string name="vehicle_updated">Vehículo actualizado</string>
+    <string name="vehicle_deleted">%1$s eliminado</string>
+    <string name="vehicle_delete_title">¿Eliminar este vehículo?</string>
+    <string name="vehicle_delete_body">%1$s se eliminará de forma permanente.</string>
+    <string name="form_name">Nombre</string>
+    <string name="form_fuel">Tipo de combustible: %1$s</string>
+    <string name="form_baseline">Consumo base (litros por 100 km)</string>
+    <string name="form_baseline_hint">Un número entre 0 y 50</string>
+    <string name="form_co2">CO2 (kg por litro)</string>
+    <string name="form_co2_hint">Un número entre 0 y 5</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_tagline">Un poco más suave, cada día.</string>
+    <string name="dashboard_start">Iniciar viaje</string>
+    <string name="dashboard_report">Informe semanal</string>
+
+    <!-- History -->
+    <string name="history_title">Historial de viajes</string>
+    <string name="history_subtitle">Cada viaje, en un solo lugar.</string>
+    <string name="history_empty">Aún no hay viajes. Graba uno desde Viaje en vivo.</string>
+    <string name="history_trip_line">%1$s km, %2$d eventos bruscos</string>
+    <string name="history_per100">%1$s eventos / 100 km</string>
+    <string name="trip_delete_desc">Eliminar viaje</string>
+    <string name="trip_deleted">Viaje eliminado</string>
+    <string name="trip_delete_title">¿Eliminar este viaje?</string>
+    <string name="trip_delete_body">%1$s se eliminará de forma permanente.</string>
+
+    <!-- Live Trip -->
+    <string name="live_title">Viaje en vivo</string>
+    <string name="live_subtitle">Graba un viaje y cuenta los eventos bruscos.</string>
+    <string name="live_no_sensor">Este dispositivo no tiene sensor de aceleración lineal.</string>
+    <string name="live_recording">Grabando. No tienes que hacer nada, solo conduce con seguridad.</string>
+    <string name="live_ready">Listo cuando quieras</string>
+    <string name="live_battery_low">Batería baja: ahorrando energía al medir con menos frecuencia.</string>
+    <string name="live_choose_vehicle">Elegir vehículo (opcional)</string>
+    <string name="live_no_vehicle">Sin vehículo</string>
+    <string name="live_events">%1$d eventos bruscos</string>
+    <string name="live_distance_gps">Distancia: %1$s km (GPS)</string>
+    <string name="live_gps_off">El GPS está desactivado. Introducirás la distancia al terminar.</string>
+    <string name="live_strength">Intensidad actual: %1$s m/s²</string>
+    <string name="live_threshold">Umbral: %1$s m/s²</string>
+    <string name="live_start">Iniciar</string>
+    <string name="live_stop">Detener</string>
+    <string name="location_title">¿Usar tu ubicación?</string>
+    <string name="location_body">SmoothDrive usa tu ubicación solo mientras se graba un viaje, para medir la distancia. Solo se guarda la distancia total, en este teléfono. Tu ruta nunca se almacena ni se sube. Puedes decir que no y escribir la distancia tú mismo.</string>
+    <string name="location_allow">Permitir</string>
+    <string name="location_not_now">Ahora no</string>
+    <string name="save_title">¿Guardar este viaje?</string>
+    <string name="save_summary">%1$s y %2$d eventos bruscos</string>
+    <string name="save_distance_label">Distancia (km)</string>
+    <string name="save_gps_hint">Medida por GPS. Puedes corregirla.</string>
+    <string name="save_discard">Descartar</string>
+    <string name="trip_title">Viaje, %1$s</string>
+    <string name="trip_saved">Viaje guardado</string>
+    <string name="trip_discarded">Viaje descartado</string>
+
+    <!-- Trip detail -->
+    <string name="detail_not_found">Viaje no encontrado</string>
+    <string name="detail_not_found_sub">Puede que se haya eliminado.</string>
+    <string name="detail_back_history">Volver al historial</string>
+    <string name="detail_distance">Distancia: %1$s km</string>
+    <string name="detail_duration">Duración: %1$s</string>
+    <string name="detail_events">Eventos bruscos: %1$d</string>
+    <string name="detail_per100">Eventos por 100 km: %1$s</string>
+    <string name="detail_vehicle">Vehículo: %1$s</string>
+    <string name="detail_note_label">Nota del viaje</string>
+    <string name="detail_save_note">Guardar nota</string>
+    <string name="detail_note_saved">Nota guardada</string>
+    <string name="detail_back">Atrás</string>
+
+    <!-- Weekly report -->
+    <string name="report_subtitle">El progreso de toda tu flota.</string>
+    <string name="report_share">Compartir informe</string>
+    <string name="report_tips">Consejos de conducción ecológica (SEAI)</string>
+    <string name="report_no_browser">No se encontró ningún navegador</string>
+    <string name="report_text">Informe semanal de SmoothDrive\nViajes: %1$s\nDistancia: %2$s km\nEventos bruscos: %3$s\nEventos por 100 km: %4$s</string>
 </resources>

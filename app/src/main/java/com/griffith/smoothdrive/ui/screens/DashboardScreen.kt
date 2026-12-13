@@ -14,19 +14,20 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.griffith.smoothdrive.ui.components.WeeklySummaryCard
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.griffith.smoothdrive.R
 import com.griffith.smoothdrive.data.weeklyStatsFromTrips
-import com.griffith.smoothdrive.viewmodel.TripsViewModel
 import com.griffith.smoothdrive.ui.components.ScreenHeader
-
+import com.griffith.smoothdrive.ui.components.WeeklySummaryCard
+import com.griffith.smoothdrive.viewmodel.TripsViewModel
 
 /*
  * The Home screen, and the first thing the user sees. It shows this week's summary
@@ -36,18 +37,18 @@ import com.griffith.smoothdrive.ui.components.ScreenHeader
  * in when the screen opens, which makes the app feel more polished. The two buttons
  * do not navigate on their own: they call onStartTrip and onOpenReport, which the
  * navigation graph passes in, so this screen never needs to know where they lead.
+ * All visible text comes from string resources.
  */
-
 @Composable
 fun DashboardScreen(
     onStartTrip: () -> Unit,
     onOpenReport: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Starts false and flips to true once, which triggers the card's entrance animation.
     val tripsViewModel: TripsViewModel = viewModel()
     val trips by tripsViewModel.trips.collectAsState()
 
+    // Starts false and flips to true once, which triggers the card's entrance animation.
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
 
@@ -56,7 +57,10 @@ fun DashboardScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Same title style as every other screen. The tagline comes from the Figma mockup.
-        ScreenHeader("SmoothDrive", "A little smoother, every day.")
+        ScreenHeader(
+            stringResource(R.string.app_name),
+            stringResource(R.string.dashboard_tagline)
+        )
 
         AnimatedVisibility(
             visible = shown,
@@ -66,9 +70,11 @@ fun DashboardScreen(
             WeeklySummaryCard(weeklyStatsFromTrips(trips))
         }
 
-        Button(onClick = onStartTrip, modifier = Modifier.fillMaxWidth()) { Text("Start Trip") }
+        Button(onClick = onStartTrip, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.dashboard_start))
+        }
         OutlinedButton(onClick = onOpenReport, modifier = Modifier.fillMaxWidth()) {
-            Text("Weekly Report")
+            Text(stringResource(R.string.dashboard_report))
         }
     }
 }
