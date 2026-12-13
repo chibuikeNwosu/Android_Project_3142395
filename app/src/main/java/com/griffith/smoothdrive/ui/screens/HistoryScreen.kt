@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -57,8 +56,8 @@ fun HistoryScreen(
 ) {
     val viewModel: TripsViewModel = viewModel()
     val trips by viewModel.trips.collectAsState()
-    // Click handlers cannot call stringResource, so they read text through the context.
-    val context = LocalContext.current
+
+    val deletedMessage = stringResource(R.string.trip_deleted)
 
     var tripToDelete by remember { mutableStateOf<Trip?>(null) }
 
@@ -128,7 +127,7 @@ fun HistoryScreen(
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteTrip(trip)
-                    onMessage(context.getString(R.string.trip_deleted))
+                    onMessage(deletedMessage)
                     tripToDelete = null
                 }) { Text(stringResource(R.string.action_delete)) }
             },

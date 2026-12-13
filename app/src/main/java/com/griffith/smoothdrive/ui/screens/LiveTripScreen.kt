@@ -75,6 +75,8 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 /*
  * Returns true when the battery is at 20% or less. It reads the system's latest
@@ -107,6 +109,8 @@ fun formatDuration(totalSeconds: Int): String =
 @Composable
 fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = {}) {
     val context = LocalContext.current
+    val savedMessage = stringResource(R.string.trip_saved)
+    val discardedMessage = stringResource(R.string.trip_discarded)
     val threshold = remember { SettingsStore(context).load().sensitivity }
 
     val tripsViewModel: TripsViewModel = viewModel()
@@ -261,7 +265,10 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
     )
 
     Column(
-        modifier = modifier.fillMaxSize().padding(16.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         ScreenHeader(
@@ -398,6 +405,10 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
     if (showSaveDialog) {
         val distance = distanceText.replace(',', '.').toDoubleOrNull()
         val distanceValid = distance != null && distance >= 0.0
+        val tripTitle = stringResource(
+            R.string.trip_title,
+            SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date(startedAt))
+        )
 
         AlertDialog(
             onDismissRequest = { showSaveDialog = false },
@@ -429,15 +440,11 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
                     enabled = distanceValid,
                     onClick = {
                         // The title is built in the phone's current language when saved.
-                        val title = context.getString(
-                            R.string.trip_title,
-                            SimpleDateFormat("d MMM, HH:mm", Locale.getDefault())
-                                .format(Date(startedAt))
-                        )
+
                         tripsViewModel.addTrip(
                             Trip(
                                 vehicleId = selectedVehicle?.id ?: 0,
-                                title = title,
+                                title = tripTitle,
                                 startedAt = startedAt,
                                 durationSeconds = elapsedSeconds,
                                 distanceKm = distance ?: 0.0,
@@ -445,14 +452,18 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
                             )
                         )
                         showSaveDialog = false
-                        onMessage(context.getString(R.string.trip_saved))
+                        elapsedSeconds = 0
+                        eventCount = 0
+                        onMessage(savedMessage)
                     }
                 ) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     showSaveDialog = false
-                    onMessage(context.getString(R.string.trip_discarded))
+                    elapsedSeconds = 0
+                    eventCount = 0
+                    onMessage(discardedMessage)
                 }) { Text(stringResource(R.string.save_discard)) }
             }
         )

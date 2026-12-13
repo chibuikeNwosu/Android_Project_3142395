@@ -33,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -58,8 +57,9 @@ fun VehiclesScreen(
     viewModel: VehiclesViewModel = viewModel()
 ) {
     val vehicles by viewModel.vehicles.collectAsState()
-    // Click handlers cannot call stringResource, so they read text through the context.
-    val context = LocalContext.current
+    // Looked up while drawing, because a click handler cannot call stringResource.
+    val addedMessage = stringResource(R.string.vehicle_added)
+    val updatedMessage = stringResource(R.string.vehicle_updated)
 
     // The form is shown when showForm is true. editing holds the vehicle being
     // changed, or null when the user is adding a new one.
@@ -132,11 +132,7 @@ fun VehiclesScreen(
             onDismiss = { showForm = false },
             onSave = { vehicle ->
                 if (editing == null) viewModel.addVehicle(vehicle) else viewModel.updateVehicle(vehicle)
-                onMessage(
-                    context.getString(
-                        if (editing == null) R.string.vehicle_added else R.string.vehicle_updated
-                    )
-                )
+                onMessage(if (editing == null) addedMessage else updatedMessage)
                 showForm = false
             }
         )
@@ -144,6 +140,7 @@ fun VehiclesScreen(
 
     // Deleting is permanent, so it only happens after the user confirms here.
     vehicleToDelete?.let { vehicle ->
+        val deletedMessage = stringResource(R.string.vehicle_deleted, vehicle.name)
         AlertDialog(
             onDismissRequest = { vehicleToDelete = null },
             title = { Text(stringResource(R.string.vehicle_delete_title)) },
@@ -151,7 +148,7 @@ fun VehiclesScreen(
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteVehicle(vehicle)
-                    onMessage(context.getString(R.string.vehicle_deleted, vehicle.name))
+                    onMessage(deletedMessage)
                     vehicleToDelete = null
                 }) { Text(stringResource(R.string.action_delete)) }
             },
