@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 
 private val LightColors = lightColorScheme(
     primary = LightPrimary,
@@ -29,7 +30,12 @@ private val LightColors = lightColorScheme(
     outline = LightOutline,
     outlineVariant = LightOutlineVariant,
     error = LightError,
-    errorContainer = LightErrorContainer
+    errorContainer = LightErrorContainer,
+            surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF8FCFA),
+    surfaceContainer = Color(0xFFFFFFFF),
+    surfaceContainerHigh = Color(0xFFFFFFFF),
+    surfaceContainerHighest = Color(0xFFFFFFFF),
 )
 
 private val DarkColors = darkColorScheme(
@@ -52,7 +58,12 @@ private val DarkColors = darkColorScheme(
     outline = DarkOutline,
     outlineVariant = DarkOutlineVariant,
     error = DarkError,
-    errorContainer = DarkErrorContainer
+    errorContainer = DarkErrorContainer,
+    surfaceContainerLowest = Color(0xFF0B120E),
+    surfaceContainerLow = Color(0xFF121B16),
+    surfaceContainer = Color(0xFF16201B),
+    surfaceContainerHigh = Color(0xFF1C2822),
+    surfaceContainerHighest = Color(0xFF22302A),
 )
 
 // Rounder corners everywhere: cards, buttons, dialogs and text fields all pick these up.

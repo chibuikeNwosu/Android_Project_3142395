@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -33,22 +34,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.griffith.smoothdrive.R
 import com.griffith.smoothdrive.data.Vehicle
+import com.griffith.smoothdrive.ui.components.CarBadge
+import com.griffith.smoothdrive.ui.components.EmptyCard
+import com.griffith.smoothdrive.ui.components.Pill
 import com.griffith.smoothdrive.ui.components.ScreenHeader
 import com.griffith.smoothdrive.viewmodel.VehiclesViewModel
 
 /*
- * The Vehicles screen. It lists every vehicle stored in the database and lets the
- * user add, edit and delete them. Adding and editing share one form dialog, so the
- * two always behave the same way. Deleting asks for confirmation first, because it
- * cannot be undone. The list comes from VehiclesViewModel as state, so it updates by
- * itself after every change. After each change, onMessage asks the main screen to
- * show a snackbar. All visible text comes from string resources.
+ * The Vehicles screen. It lists every vehicle stored in the database as a card with a
+ * car badge, a fuel pill and its figures, and lets the user add, edit and delete them.
+ * Adding and editing share one form dialog, so the two always behave the same way.
+ * Deleting asks for confirmation first, because it cannot be undone. The list comes
+ * from VehiclesViewModel as state, so it updates by itself after every change. After
+ * each change, onMessage asks the main screen to show a snackbar. With no vehicles, a
+ * friendly card says what to do next. All visible text comes from string resources.
  */
 @Composable
 fun VehiclesScreen(
@@ -82,30 +88,49 @@ fun VehiclesScreen(
         ) { Text(stringResource(R.string.vehicles_add)) }
 
         if (vehicles.isEmpty()) {
-            Text(stringResource(R.string.vehicles_empty))
+            EmptyCard(
+                stringResource(R.string.vehicles_empty_title),
+                stringResource(R.string.vehicles_empty_body)
+            )
         }
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(vehicles, key = { it.id }) { vehicle ->
-                Card(modifier = Modifier.fillMaxWidth().animateItem()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().animateItem(),
+                    shape = MaterialTheme.shapes.medium,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        CarBadge(
+                            background = MaterialTheme.colorScheme.primaryContainer,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            size = 44.dp
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             Text(vehicle.name, style = MaterialTheme.typography.titleMedium)
+                            Pill(fuelLabel(vehicle.fuelType), fuelPillColor(vehicle.fuelType))
                             Text(
                                 stringResource(
-                                    R.string.vehicle_details,
-                                    fuelLabel(vehicle.fuelType),
+                                    R.string.vehicle_baseline_pill,
                                     vehicle.baselineLitresPer100Km.toString()
-                                )
+                                ),
+                                style = MaterialTheme.typography.bodyMedium
                             )
                             Text(
                                 stringResource(
                                     R.string.vehicle_co2,
                                     vehicle.co2KgPerLitre.toString()
-                                )
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         IconButton(onClick = { editing = vehicle; showForm = true }) {
@@ -172,6 +197,14 @@ private fun fuelLabel(fuel: String): String = when (fuel) {
     "Diesel" -> stringResource(R.string.fuel_diesel)
     "Hybrid" -> stringResource(R.string.fuel_hybrid)
     else -> fuel
+}
+
+/* Each fuel type gets its own tint from the theme, so the pills are easy to tell apart. */
+@Composable
+private fun fuelPillColor(fuel: String): Color = when (fuel) {
+    "Diesel" -> MaterialTheme.colorScheme.secondaryContainer
+    "Hybrid" -> MaterialTheme.colorScheme.primaryContainer
+    else -> MaterialTheme.colorScheme.tertiaryContainer
 }
 
 /*

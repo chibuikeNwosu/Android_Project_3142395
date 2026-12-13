@@ -7,12 +7,12 @@
     <string name="nav_settings">Ajustes</string>
 
     <!-- Settings screen -->
-    <string name="settings_subtitle">Tu perfil de negocio. Se guarda solo en este teléfono.</string>
+    <string name="settings_subtitle">Tu perfil de negocio</string>
     <string name="settings_owner_email">Correo de contacto (opcional)</string>
     <string name="settings_title">Ajustes</string>
     <string name="settings_business_name">Nombre del negocio</string>
     <string name="settings_email_error">Introduce un correo válido</string>
-    <string name="settings_use_miles">Usar millas en lugar de kilómetros</string>
+    <string name="settings_use_miles">Usar millas de kilómetros</string>
     <string name="settings_threshold">Umbral de eventos bruscos: %1$s m/s²</string>
     <string name="settings_threshold_hint">Los valores más bajos detectan más eventos</string>
     <string name="settings_save">Guardar</string>
@@ -130,5 +130,12 @@
     <string name="dashboard_welcome">Te damos la bienvenida de nuevo, %1$s</string>
     <string name="report_business">Negocio: %1$s</string>
     <string name="report_subject">Informe semanal de SmoothDrive</string>
+
+    <string name="history_events_pill">%1$d eventos</string>
+    <string name="history_empty_title">Aún no hay viajes</string>
+    <string name="history_empty_body">Graba tu primer viaje desde Viaje en vivo y aparecerá aquí.</string>
+    <string name="vehicle_baseline_pill">%1$s l/100 km</string>
+    <string name="vehicles_empty_title">Aún no hay vehículos</string>
+    <string name="vehicles_empty_body">Añade uno para que tus viajes usen sus datos de combustible y CO2.</string>
 
 </resources>

@@ -7,12 +7,12 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Settings screen -->
-    <string name="settings_subtitle">Your business profile. Stored on this phone only.</string>
+    <string name="settings_subtitle">Your business profile</string>
     <string name="settings_owner_email">Contact email (optional)</string>
     <string name="settings_title">Settings</string>
     <string name="settings_business_name">Business name</string>
     <string name="settings_email_error">Enter a valid email address</string>
-    <string name="settings_use_miles">Use miles instead of kilometres</string>
+    <string name="settings_use_miles">Use miles or kilometres</string>
     <string name="settings_threshold">Harsh event threshold: %1$s m/s²</string>
     <string name="settings_threshold_hint">Lower values detect more events</string>
     <string name="settings_save">Save</string>
@@ -130,5 +130,12 @@
     <string name="dashboard_welcome">Welcome back, %1$s</string>
     <string name="report_business">Business: %1$s</string>
     <string name="report_subject">SmoothDrive weekly report</string>
+
+    <string name="history_events_pill">%1$d events</string>
+    <string name="history_empty_title">No trips yet</string>
+    <string name="history_empty_body">Record your first trip from Live Trip and it will appear here.</string>
+    <string name="vehicle_baseline_pill">%1$s l/100 km</string>
+    <string name="vehicles_empty_title">No vehicles yet</string>
+    <string name="vehicles_empty_body">Add one so your trips can use its fuel and CO2 figures.</string>
 
 </resources>

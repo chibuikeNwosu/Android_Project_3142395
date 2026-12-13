@@ -29,8 +29,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -75,8 +77,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import android.os.Bundle
 
 /*
  * Returns true when the battery is at 20% or less. It reads the system's latest
@@ -104,7 +105,9 @@ fun formatDuration(totalSeconds: Int): String =
  * vehicle before starting, and it is locked while the trip is recording. Pressing Stop
  * opens a dialog with the distance and saves the trip to the database. The screen also
  * shows a pulsing red dot while recording, so the user can see at a glance that a trip
- * is being tracked. All visible text comes from string resources.
+ * is being tracked. The Start/Stop button is pinned to the bottom, outside the
+ * scrolling area, so it is always visible on small screens. All visible text comes
+ * from string resources.
  */
 @Composable
 fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = {}) {
@@ -239,6 +242,12 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
 
                 override fun onProviderEnabled(provider: String) {}
                 override fun onProviderDisabled(provider: String) {}
+
+                // Older Android versions (before Android 11) still call this method, and
+                // crash with an AbstractMethodError if it is missing. It is deprecated
+                // and does nothing, but it must exist so the app also runs on older phones.
+                @Deprecated("Needed only by Android versions before 11")
+                override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
             }
             try {
                 // A fix at most every 2 seconds (5 on a low battery) and only after 5
@@ -249,6 +258,8 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
                 )
             } catch (e: SecurityException) {
                 // Permission was taken away while the screen was open: no GPS distance.
+            } catch (e: IllegalArgumentException) {
+                // The device has no GPS provider (some emulators): no GPS distance.
             }
             onDispose { locationManager.removeUpdates(listener) }
         }
@@ -264,92 +275,105 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
         label = "pulseAlpha"
     )
 
+    // The outer Column fills the screen and holds two parts: a scrolling area that takes
+    // all the space left over (weight 1), and the Start/Stop button below it. Because
+    // the button is outside the scrolling area, it never gets pushed off the screen.
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        ScreenHeader(
-            stringResource(R.string.live_title),
-            stringResource(R.string.live_subtitle)
-        )
-
-        if (sensor == null) {
-            Text(stringResource(R.string.live_no_sensor))
-        } else {
-            Text(
-                formatDuration(elapsedSeconds),
-                style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.primary
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            ScreenHeader(
+                stringResource(R.string.live_title),
+                stringResource(R.string.live_subtitle)
             )
-            if (isRecording) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        Modifier
-                            .size(12.dp)
-                            .alpha(pulseAlpha)
-                            .background(MaterialTheme.colorScheme.error, CircleShape)
-                    )
-                    Text(stringResource(R.string.live_recording))
-                }
+
+            if (sensor == null) {
+                Text(stringResource(R.string.live_no_sensor))
             } else {
-                Text(stringResource(R.string.live_ready))
-            }
-
-            // Tells the user why readings are less frequent on a low battery.
-            if (isRecording && lowBatteryMode) {
-                Text(stringResource(R.string.live_battery_low))
-            }
-
-            // Vehicle picker. Locked while recording so the trip keeps one vehicle.
-            // The Box makes the menu open right under the button.
-            Box {
-                OutlinedButton(
-                    onClick = { vehicleMenuOpen = true },
-                    enabled = !isRecording,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(selectedVehicle?.name ?: stringResource(R.string.live_choose_vehicle))
-                }
-                DropdownMenu(
-                    expanded = vehicleMenuOpen,
-                    onDismissRequest = { vehicleMenuOpen = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.live_no_vehicle)) },
-                        onClick = { selectedVehicle = null; vehicleMenuOpen = false }
-                    )
-                    vehicles.forEach { vehicle ->
-                        DropdownMenuItem(
-                            text = { Text(vehicle.name) },
-                            onClick = { selectedVehicle = vehicle; vehicleMenuOpen = false }
+                Text(
+                    formatDuration(elapsedSeconds),
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (isRecording) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .size(12.dp)
+                                .alpha(pulseAlpha)
+                                .background(MaterialTheme.colorScheme.error, CircleShape)
                         )
+                        Text(stringResource(R.string.live_recording))
+                    }
+                } else {
+                    Text(stringResource(R.string.live_ready))
+                }
+
+                // Tells the user why readings are less frequent on a low battery.
+                if (isRecording && lowBatteryMode) {
+                    Text(stringResource(R.string.live_battery_low))
+                }
+
+                // Vehicle picker. Locked while recording so the trip keeps one vehicle.
+                // The Box makes the menu open right under the button.
+                Box {
+                    OutlinedButton(
+                        onClick = { vehicleMenuOpen = true },
+                        enabled = !isRecording,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(selectedVehicle?.name ?: stringResource(R.string.live_choose_vehicle))
+                    }
+                    DropdownMenu(
+                        expanded = vehicleMenuOpen,
+                        onDismissRequest = { vehicleMenuOpen = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.live_no_vehicle)) },
+                            onClick = { selectedVehicle = null; vehicleMenuOpen = false }
+                        )
+                        vehicles.forEach { vehicle ->
+                            DropdownMenuItem(
+                                text = { Text(vehicle.name) },
+                                onClick = { selectedVehicle = vehicle; vehicleMenuOpen = false }
+                            )
+                        }
                     }
                 }
-            }
 
-            Text(
-                stringResource(R.string.live_events, eventCount),
-                style = MaterialTheme.typography.titleLarge
-            )
-            if (locationGranted) {
                 Text(
-                    stringResource(
-                        R.string.live_distance_gps,
-                        "%.2f".format(distanceMeters / 1000.0)
-                    )
+                    stringResource(R.string.live_events, eventCount),
+                    style = MaterialTheme.typography.titleLarge
                 )
-            } else {
-                Text(stringResource(R.string.live_gps_off))
+                if (locationGranted) {
+                    Text(
+                        stringResource(
+                            R.string.live_distance_gps,
+                            "%.2f".format(distanceMeters / 1000.0)
+                        )
+                    )
+                } else {
+                    Text(stringResource(R.string.live_gps_off))
+                }
+                Text(stringResource(R.string.live_strength, "%.1f".format(currentStrength)))
+                Text(stringResource(R.string.live_threshold, "%.1f".format(threshold)))
             }
-            Text(stringResource(R.string.live_strength, "%.1f".format(currentStrength)))
-            Text(stringResource(R.string.live_threshold, "%.1f".format(threshold)))
+        }
 
+        // The pinned Start/Stop button. Only shown when the device has the sensor.
+        if (sensor != null) {
             Button(
                 onClick = {
                     if (!isRecording) {
@@ -405,6 +429,7 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
     if (showSaveDialog) {
         val distance = distanceText.replace(',', '.').toDoubleOrNull()
         val distanceValid = distance != null && distance >= 0.0
+        // The title is built in the phone's current language when saved.
         val tripTitle = stringResource(
             R.string.trip_title,
             SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date(startedAt))
@@ -439,8 +464,6 @@ fun LiveTripScreen(modifier: Modifier = Modifier, onMessage: (String) -> Unit = 
                 TextButton(
                     enabled = distanceValid,
                     onClick = {
-                        // The title is built in the phone's current language when saved.
-
                         tripsViewModel.addTrip(
                             Trip(
                                 vehicleId = selectedVehicle?.id ?: 0,
