@@ -46,7 +46,7 @@ import com.griffith.smoothdrive.viewmodel.VehiclesViewModel
 import kotlinx.coroutines.launch
 
 /*
- * A second screen, opened with an explicit intent from Trip History. The intent
+ * This is a second screen, opened with an explicit intent from Trip History. The intent
  * carries only the trip's id, and the screen loads the full trip from the database.
  * That keeps the database as the single source of truth, so what is shown can never
  * be out of date. The activity is declared in the manifest, which is what lets

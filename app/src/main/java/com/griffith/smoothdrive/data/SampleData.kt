@@ -1,5 +1,6 @@
 package com.griffith.smoothdrive.data
 
+/*Dead code, I only used it as a placeholder for milestone 1*/
 data class TripSummary(
     val id: Int,
     val title: String,
